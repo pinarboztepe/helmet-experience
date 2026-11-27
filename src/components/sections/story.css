@@ -1,0 +1,90 @@
+.story-chapter {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: 3rem var(--page-gutter);
+}
+
+.chapter-copy {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 37rem);
+  min-width: 0;
+}
+
+.chapter-copy h2 {
+  margin-block: 0.72rem 0.7rem;
+  font-size: clamp(2.4rem, 4.45vw, 5.25rem);
+  font-weight: 700;
+  letter-spacing: -0.067em;
+  line-height: 0.98;
+}
+
+.chapter-mask {
+  display: block;
+  overflow: hidden;
+}
+
+.chapter-line {
+  display: block;
+  padding: 0.06em 0.12em 0.12em 0;
+}
+
+.chapter-support {
+  overflow: hidden;
+  color: #c1bdbf;
+  font-size: clamp(0.95rem, 1.35vw, 1.16rem);
+  line-height: 1.5;
+}
+
+.chapter-support span {
+  display: block;
+}
+
+#engineering .chapter-copy h2 {
+  font-size: clamp(2.1rem, 3.5vw, 4rem);
+}
+
+@media (min-aspect-ratio: 5/4) and (min-width: 60rem) {
+  .helmet-experience[data-model-available="true"] .hero-title {
+    font-size: clamp(3.5rem, min(11.25cqi, 13.4svh), 10rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .helmet-experience[data-model-available="true"] .story-chapter {
+    align-items: start;
+    padding-block: 8svh;
+  }
+
+  .helmet-experience[data-model-available="true"] #anatomy {
+    min-height: 135svh;
+  }
+
+  .helmet-experience[data-model-available="true"] #engineering {
+    min-height: 140svh;
+  }
+
+  .helmet-experience[data-model-available="true"] #reassembly {
+    min-height: 170svh;
+  }
+
+  .helmet-experience[data-model-available="true"] .chapter-copy {
+    position: sticky;
+    top: 7svh;
+  }
+}
+
+@media (max-width: 48rem) {
+  .chapter-copy h2 {
+    font-size: clamp(2.25rem, 8.1vw, 3.25rem);
+  }
+
+  #engineering .chapter-copy h2 {
+    font-size: clamp(1.875rem, 7.3vw, 2.75rem);
+  }
+
+  .chapter-copy h2 {
+    margin-block: 0.52rem 0.48rem;
+  }
+}

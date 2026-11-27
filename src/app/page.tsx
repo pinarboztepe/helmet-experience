@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { helmetAsset, helmetPartDefinitions } from "@/components/helmet/helmet-config";
 import { HelmetExperience } from "@/components/sections/HelmetExperience";
 import { HeroSection } from "@/components/sections/HeroSection";
+import styles from "@/components/sections/ProductExperience.module.css";
 import { ProductConfigurator } from "@/components/sections/ProductConfigurator";
 
 const chapters = [
@@ -20,8 +21,8 @@ export default async function Home() {
   const modelUrl = file?.isFile() && file.size > 0 ? helmetAsset.url : null;
 
   const collection = (
-    <section id="collection" className="collection" tabIndex={-1} aria-labelledby="collection-heading">
-      <div className="collection-intro">
+    <section id="collection" className={styles.collection} tabIndex={-1} aria-labelledby="collection-heading">
+      <div className={styles.collectionIntro}>
         <p className="editorial-label">06 / Collection</p>
         <h2 id="collection-heading">Make It Yours.</h2>
         <p>Your road. Your rules. Your VANTA.</p>
@@ -36,7 +37,7 @@ export default async function Home() {
         <HelmetExperience modelUrl={modelUrl} collection={collection}>
           <HeroSection />
           {chapters.map(({ id, name, lines, support }, index) => (
-            <section className="experience-chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
+            <section className="story-chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
               <div className="chapter-copy" data-experience-chapter>
                 <p className="editorial-label">{String(index + 2).padStart(2, "0")} / {name}</p>
                 <h2 id={`${id}-heading`}>
@@ -46,7 +47,7 @@ export default async function Home() {
                     </span>
                   ))}
                 </h2>
-                <p className="chapter-support">{support}</p>
+                <p className="chapter-support"><span>{support}</span></p>
                 {id === "engineering" && modelUrl && (
                   <ul className="sr-only motion-reduce:not-sr-only helmet-part-index editorial-label" aria-label="Helmet parts">
                     {helmetPartDefinitions.map(({ callout }) => callout && (
@@ -59,7 +60,7 @@ export default async function Home() {
           ))}
         </HelmetExperience>
       </main>
-      <footer className="experience-footer">
+      <footer className={styles.footer}>
         <a href="#top" className="wordmark" aria-label="VANTA home">VANTA<span>.</span></a>
         <nav aria-label="Footer">
           <a href="#engineering">Technology</a>
@@ -69,7 +70,7 @@ export default async function Home() {
         </nav>
         <p>VANTA is a concept project.</p>
         {modelUrl && (
-          <p className="model-credit">
+          <p className={styles.credit}>
             Motorcycle Helmet by <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>
             {" · "}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>

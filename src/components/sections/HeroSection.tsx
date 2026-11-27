@@ -26,7 +26,7 @@ export function HeroSection() {
     <section id="top" className="hero" ref={hero} aria-labelledby="hero-heading">
       <div className="hero-inner">
         <p className="hero-kicker editorial-label" data-hero-detail>
-          <span aria-hidden="true" /> 01 / Hero
+          <span aria-hidden="true" /> Anatomy of a Helmet
         </p>
         <h1 id="hero-heading" className="hero-title">
           <span className="hero-title-line"><span className="hero-title-word">Beyond</span></span>{" "}

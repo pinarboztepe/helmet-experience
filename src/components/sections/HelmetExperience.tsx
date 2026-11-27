@@ -8,24 +8,25 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HelmetLoader } from "@/components/helmet/HelmetLoader";
 import { assembledPose, type HelmetController, type HelmetPose } from "@/components/helmet/helmet-config";
 
+import "./story.css";
+
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
 const revealPose: HelmetPose = {
-  ...assembledPose, rotationY: 0.52, cameraZ: 4.9, modelX: 0.54, visorAngle: -0.56,
+  ...assembledPose, rotationY: 0.49, cameraZ: 4.37, modelX: 0.81, visorAngle: -0.56,
 };
 
 const explodedPose: HelmetPose = {
-  ...assembledPose, rotationY: -0.71, cameraY: 0.48, cameraZ: 8.15,
-  modelX: 0.10, modelY: 0.15, separation: 1, visorAngle: -0.12,
+  ...assembledPose, rotationY: -0.71, cameraY: 0.48, cameraZ: 8.65,
+  modelX: 0.19, modelY: 0.15, separation: 1, visorAngle: -0.12,
 };
 
 const reassembledPose: HelmetPose = {
-  ...assembledPose, rotationY: -0.87, cameraZ: 4.7, modelX: 0.55,
+  ...assembledPose, rotationY: -0.87, cameraZ: 5.10, modelX: 0.73,
 };
 
-const chapterStarts = [0.12, 0.275, 0.52, 0.75];
 const ProductCanvasAllowed = createContext(true);
 
 export function useProductCanvasAllowed() {
@@ -48,7 +49,10 @@ export function HelmetExperience({
   useEffect(() => {
     const element = experience.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setCinematicInView(entry.isIntersecting));
+    // The top inset removes the zero-area intersection at direct #collection navigation.
+    const observer = new IntersectionObserver(([entry]) => setCinematicInView(entry.isIntersecting), {
+      rootMargin: "-2px 0px 0px",
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -65,68 +69,111 @@ export function HelmetExperience({
   }, []);
   const onFailure = useCallback(() => setStatus("failed"), []);
 
+  const showCanvas = Boolean(modelUrl && status !== "failed");
+
   useGSAP(() => {
+    if (!showCanvas || !track.current || !experience.current) return;
+
+    const story = track.current;
+    const scope = experience.current;
     const motion = gsap.matchMedia();
+
     motion.add("(prefers-reduced-motion: no-preference)", () => {
-      const chapters = gsap.utils.toArray<HTMLElement>("[data-experience-chapter]", track.current);
+      const chapters = Array.from(story.querySelectorAll<HTMLElement>(".story-chapter"));
       const pose = controller.current.pose;
-      const timeline = gsap.timeline({
-        defaults: { ease: "none" },
-        onUpdate: () => controller.current.invalidate?.(),
-        scrollTrigger: {
-          trigger: track.current,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-        },
-      });
+      let animation: gsap.Context | undefined;
+      let dimensions = "";
+      let frame = 0;
 
-      timeline
-        .to("#hero-heading", { opacity: 0, duration: 0.095 }, 0.015)
-        .to(".hero-footer", { autoAlpha: 0, duration: 0.016 }, 0)
-        .to(pose, { rotationY: -0.82, duration: 0.15, ease: "sine.out" }, 0)
-        .to(pose, { ...revealPose, duration: 0.15, ease: "sine.inOut" }, 0.15)
-        .to(pose, { ...explodedPose, duration: 0.25, ease: "sine.inOut" }, 0.30)
-        .to(pose, { callouts: 1, duration: 0.045 }, 0.55)
-        .to(pose, { callouts: 0, duration: 0.055 }, 0.705)
-        .to(pose, { ...reassembledPose, duration: 0.19, ease: "sine.inOut" }, 0.76)
-        .to(pose, { cameraZ: 5.30, duration: 0.05, ease: "sine.in" }, 0.95)
-        .to(".helmet-atmosphere", { "--atmosphere": "#221115", "--glow-x": "66%", duration: 0.16 }, 0.13)
-        .to(".helmet-atmosphere", { "--atmosphere": "#131822", "--glow-x": "43%", duration: 0.20 }, 0.32)
-        .to(".helmet-atmosphere", { "--atmosphere": "#1a1d1d", "--glow-x": "67%", duration: 0.20 }, 0.55)
-        .to(".helmet-atmosphere", { "--atmosphere": "#211816", "--glow-x": "57%", duration: 0.17 }, 0.76)
-        .to(".helmet-atmosphere", { "--atmosphere": "#eae9e5", "--atmosphere-base": "#eae9e5", duration: 0.05 }, 0.95)
-        .to("#reassembly .chapter-copy", { autoAlpha: 0, duration: 0.04 }, 0.945);
+      function measureAndBuild() {
+        const height = window.innerHeight;
+        const origin = story.getBoundingClientRect().top;
+        const starts = chapters.map((chapter) => Math.round(chapter.getBoundingClientRect().top - origin));
+        const end = story.offsetHeight - height * 0.42;
+        const signature = [height, end, ...starts].join("|");
+        if (signature === dimensions) return;
+        dimensions = signature;
 
-      const viewport = experience.current?.querySelector(".helmet-viewport");
-      if (viewport) timeline.to(viewport, { opacity: 0, duration: 0.05 }, 0.95);
+        animation?.revert();
+        Object.assign(pose, assembledPose);
 
-      chapters.forEach((chapter, index) => {
-        timeline.fromTo(chapter.querySelectorAll(".chapter-line"), { yPercent: 108 }, {
-          yPercent: 0,
-          duration: 0.044,
-          stagger: 0.008,
-          ease: "sine.out",
-          immediateRender: true,
-        }, chapterStarts[index]);
-        timeline.fromTo(chapter.querySelector(".chapter-support"), { opacity: 0, y: 9 }, {
-          opacity: 1,
-          y: 0,
-          duration: 0.031,
-          immediateRender: true,
-        }, chapterStarts[index] + 0.030);
-      });
+        animation = gsap.context(() => {
+          const [reveal, anatomy, engineering, reassembly] = starts;
+          const assembledAt = reassembly + height * 0.68;
+          const fadeAt = Math.max(assembledAt + height * 0.12, end - height * 0.44);
+          const timeline = gsap.timeline({ defaults: { ease: "none" }, paused: true });
+          const viewport = scope.querySelector(".helmet-viewport");
+
+          timeline
+            .to(".hero-footer", { autoAlpha: 0, duration: height * 0.075 }, 0)
+            .to("#hero-heading", { opacity: 0, duration: height * 0.46 }, height * 0.08)
+            .to(pose, { rotationY: -0.86, duration: reveal, ease: "sine.out" }, 0)
+            .to(pose, { ...revealPose, duration: (anatomy - reveal) * 0.79, ease: "sine.inOut" }, reveal)
+            .to(pose, { ...explodedPose, duration: engineering - anatomy, ease: "sine.inOut" }, anatomy)
+            .to(pose, { callouts: 1, duration: height * 0.16 }, engineering)
+            .to(pose, { callouts: 0, duration: height * 0.18 }, reassembly - height * 0.23)
+            .to(pose, { ...reassembledPose, duration: assembledAt - reassembly, ease: "sine.inOut" }, reassembly)
+            .to(pose, { cameraZ: 5.42, duration: end - fadeAt, ease: "sine.in" }, fadeAt)
+            .to(".helmet-atmosphere", { "--atmosphere": "#221115", "--glow-x": "66%", duration: height * 0.8 }, reveal - height * 0.15)
+            .to(".helmet-atmosphere", { "--atmosphere": "#171b22", "--glow-x": "49%", duration: height * 0.85 }, anatomy)
+            .to(".helmet-atmosphere", { "--atmosphere": "#25262a", "--glow-x": "58%", duration: height * 0.65 }, engineering - height * 0.15)
+            .to(".helmet-atmosphere", { "--atmosphere": "#211816", "--glow-x": "57%", duration: height * 0.65 }, reassembly)
+            .to(".helmet-atmosphere", { "--atmosphere": "#eae9e5", "--atmosphere-base": "#eae9e5", duration: end - fadeAt }, fadeAt);
+
+          if (viewport) timeline.to(viewport, { opacity: 0, duration: end - fadeAt }, fadeAt);
+
+          chapters.forEach((section, index) => {
+            const copy = section.querySelector(".chapter-copy");
+            const lines = section.querySelectorAll(".chapter-line");
+            const support = section.querySelector(".chapter-support span");
+            const enter = Math.max(0, starts[index] - height * 0.09);
+            const leave = index === chapters.length - 1 ? fadeAt - height * 0.12 : starts[index + 1] - height * 0.22;
+
+            timeline.fromTo(copy, { autoAlpha: 0 }, { autoAlpha: 1, duration: height * 0.15 }, enter)
+              .fromTo(lines, { yPercent: 105 }, {
+                yPercent: 0, duration: height * 0.20, stagger: height * 0.045, ease: "sine.out",
+              }, enter)
+              .fromTo(support, { yPercent: 103 }, {
+                yPercent: 0, duration: height * 0.15, ease: "sine.out",
+              }, enter + height * 0.13)
+              .to(copy, { autoAlpha: 0, duration: height * 0.12 }, leave);
+          });
+
+          ScrollTrigger.create({
+            trigger: story,
+            start: "top top",
+            end: `+=${end}`,
+            scrub: true,
+            animation: timeline,
+            onUpdate: () => controller.current.invalidate?.(),
+            onRefresh: () => controller.current.invalidate?.(),
+          });
+        }, scope);
+      }
+
+      function scheduleMeasure() {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(measureAndBuild);
+      }
+
+      measureAndBuild();
+      const observer = new ResizeObserver(scheduleMeasure);
+      observer.observe(story);
+      window.addEventListener("resize", scheduleMeasure);
 
       return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", scheduleMeasure);
+        cancelAnimationFrame(frame);
+        animation?.revert();
         Object.assign(pose, assembledPose);
         controller.current.invalidate?.();
       };
-    }, experience);
+    }, scope);
 
     return () => motion.revert();
-  }, { scope: experience });
+  }, { scope: experience, dependencies: [showCanvas], revertOnUpdate: true });
 
-  const showCanvas = modelUrl && status !== "failed";
   const ready = Boolean(showCanvas && status === "ready");
 
   return (
@@ -138,7 +185,7 @@ export function HelmetExperience({
         ref={experience}
       >
         <div className="helmet-atmosphere" aria-hidden="true" />
-        {showCanvas && (
+        {showCanvas && modelUrl && (
           <div className="helmet-viewport">
             {cinematicInView && (
               <HelmetCanvas

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { assembledPose, matteBlack, type HelmetController } from "@/components/helmet/helmet-config";
+import styles from "./ProductExperience.module.css";
 import { useProductCanvasAllowed } from "./HelmetExperience";
 
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
@@ -62,10 +63,10 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   }
 
   return (
-    <div className="product-configurator">
+    <div className={styles.configurator}>
       <div>
         <div
-          className="product-preview"
+          className={styles.preview}
           data-inspectable={ready}
           ref={preview}
           onPointerDown={(event) => {
@@ -91,27 +92,27 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             />
           )}
           {!ready && (
-            <p className="product-preview-status editorial-label" role="status">
+            <p className={`${styles.previewStatus} editorial-label`} role="status">
               {unavailable ? "3D preview unavailable" : active ? "Loading 3D preview" : "360° product view"}
             </p>
           )}
         </div>
-        <div className="product-inspection" role="group" aria-label="Product inspection controls">
+        <div className={styles.inspection} role="group" aria-label="Product inspection controls">
           <p>360° inspection{ready ? " · Drag to rotate" : ""}</p>
           <button type="button" disabled={!ready} onClick={() => turn(-Math.PI / 8)} aria-label="Rotate helmet left">←</button>
           <button type="button" disabled={!ready} onClick={() => turn(Math.PI / 8)} aria-label="Rotate helmet right">→</button>
         </div>
       </div>
 
-      <div className="product-options">
+      <div className={styles.options}>
         <h3>VANTA / 01</h3>
         <fieldset>
           <legend>Finish <span>{finish.name}</span></legend>
-          <div className="product-choices">
+          <div className={styles.choices}>
             {finishes.map((option) => (
-              <label key={option.name} className="finish-choice">
+              <label key={option.name} className={styles.finishChoice}>
                 <input
-                  className="sr-only"
+                  className={styles.visuallyHidden}
                   type="radio"
                   name={`${groupId}-finish`}
                   value={option.name}
@@ -122,19 +123,19 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
                     controller.current.invalidate?.();
                   }}
                 />
-                <span style={{ backgroundColor: option.color }} />
-                <span className="sr-only">{option.name}</span>
+                <span className={styles.swatch} style={{ backgroundColor: option.color }} />
+                <span className={styles.visuallyHidden}>{option.name}</span>
               </label>
             ))}
           </div>
         </fieldset>
         <fieldset>
           <legend>Size <span>{size}</span></legend>
-          <div className="product-choices">
+          <div className={styles.choices}>
             {sizes.map((option) => (
-              <label key={option} className="size-choice">
+              <label key={option} className={styles.sizeChoice}>
                 <input
-                  className="sr-only"
+                  className={styles.visuallyHidden}
                   type="radio"
                   name={`${groupId}-size`}
                   value={option}

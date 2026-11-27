@@ -69,8 +69,8 @@ export const matteBlack = "#26272c";
 export const assembledPose = {
   cameraX: 0,
   cameraY: 0.29,
-  cameraZ: 4.62,
-  modelX: 0.78,
+  cameraZ: 4.72,
+  modelX: 0.95,
   modelY: 0.07,
   rotationY: -1.03,
   separation: 0,
