@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Box3, Group, MathUtils, Mesh, MeshPhysicalMaterial, Quaternion, Vector3 } from "three";
+import { Box3, Group, MathUtils, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { useFrame } from "@react-three/fiber";
 import { helmetPartDefinitions, helmetParts, matteBlack, visorHinge, type HelmetController } from "./helmet-config";
@@ -27,14 +27,24 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
       throw new Error("The helmet GLB has no usable mesh bounds.");
     }
 
-    const matteShell = new MeshPhysicalMaterial({
-      name: "VANTA Matte Black",
-      color: matteBlack,
-      roughness: 0.62,
-      metalness: 0.04,
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.62,
+    let sourceShell: MeshStandardMaterial | undefined;
+    object.traverse((node) => {
+      if (sourceShell || !(node instanceof Mesh) || Array.isArray(node.material)) return;
+      if (node.material.name === helmetParts.outerShell.materialName && node.material instanceof MeshStandardMaterial) {
+        sourceShell = node.material;
+      }
     });
+    if (!sourceShell) throw new Error("The helmet GLB has no usable outer shell material.");
+
+    // Clone the authored PBR material so its texture maps remain intact in every finish.
+    const matteShell = new MeshPhysicalMaterial().copy(sourceShell as MeshPhysicalMaterial);
+    matteShell.name = "VANTA Matte Shell";
+    matteShell.color.set(matteBlack);
+    matteShell.roughness = 0.62;
+    matteShell.metalness = 0.04;
+    matteShell.clearcoat = 0.08;
+    matteShell.clearcoatRoughness = 0.72;
+    matteShell.envMapIntensity = 0.78;
 
     let smoke: MeshPhysicalMaterial | undefined;
     const parts = helmetPartDefinitions.map((part) => {
@@ -76,8 +86,10 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
       if (name === helmetParts.outerShell.materialName) node.material = matteShell;
       if (name === "Visor_Smoke" && node.material instanceof MeshPhysicalMaterial) {
         smoke = node.material.clone();
-        smoke.roughness = 0.19;
-        smoke.clearcoatRoughness = 0.24;
+        smoke.roughness = 0.36;
+        smoke.clearcoatRoughness = 0.54;
+        smoke.clearcoat = Math.min(smoke.clearcoat, 0.16);
+        smoke.envMapIntensity = 0.8;
         node.material = smoke;
       }
     });

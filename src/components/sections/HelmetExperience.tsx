@@ -15,16 +15,17 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
 const revealPose: HelmetPose = {
-  ...assembledPose, rotationY: 0.49, cameraZ: 4.37, modelX: 0.81, visorAngle: -0.56,
+  ...assembledPose, rotationY: 0.49, cameraX: 0.12, cameraY: 0.31,
+  cameraZ: 3.92, modelX: 0.76, visorAngle: -0.56,
 };
 
 const explodedPose: HelmetPose = {
-  ...assembledPose, rotationY: -0.71, cameraY: 0.48, cameraZ: 8.65,
+  ...assembledPose, rotationY: -0.71, cameraY: 0.42, cameraZ: 8.25,
   modelX: 0.19, modelY: 0.15, separation: 1, visorAngle: -0.12,
 };
 
 const reassembledPose: HelmetPose = {
-  ...assembledPose, rotationY: -0.87, cameraZ: 5.10, modelX: 0.73,
+  ...assembledPose, rotationY: -0.87, cameraZ: 5.38, modelX: 0.73,
 };
 
 const ProductCanvasAllowed = createContext(true);
@@ -71,6 +72,12 @@ export function HelmetExperience({
 
   const showCanvas = Boolean(modelUrl && status !== "failed");
 
+  useEffect(() => {
+    if (!modelUrl || !cinematicInView || status !== "loading") return;
+    const timeout = window.setTimeout(() => setStatus("failed"), 12000);
+    return () => window.clearTimeout(timeout);
+  }, [cinematicInView, modelUrl, status]);
+
   useGSAP(() => {
     if (!showCanvas || !track.current || !experience.current) return;
 
@@ -113,7 +120,7 @@ export function HelmetExperience({
             .to(pose, { callouts: 1, duration: height * 0.16 }, engineering)
             .to(pose, { callouts: 0, duration: height * 0.18 }, reassembly - height * 0.23)
             .to(pose, { ...reassembledPose, duration: assembledAt - reassembly, ease: "sine.inOut" }, reassembly)
-            .to(pose, { cameraZ: 5.42, duration: end - fadeAt, ease: "sine.in" }, fadeAt)
+            .to(pose, { cameraZ: 5.72, duration: end - fadeAt, ease: "sine.in" }, fadeAt)
             .to(".helmet-atmosphere", { "--atmosphere": "#221115", "--glow-x": "66%", duration: height * 0.8 }, reveal - height * 0.15)
             .to(".helmet-atmosphere", { "--atmosphere": "#171b22", "--glow-x": "49%", duration: height * 0.85 }, anatomy)
             .to(".helmet-atmosphere", { "--atmosphere": "#25262a", "--glow-x": "58%", duration: height * 0.65 }, engineering - height * 0.15)
@@ -195,7 +202,7 @@ export function HelmetExperience({
                 onFailure={onFailure}
               />
             )}
-            {!ready && cinematicInView && <HelmetLoader />}
+            {status === "loading" && cinematicInView && <HelmetLoader />}
           </div>
         )}
         <div className="helmet-track" ref={track}>{children}</div>
