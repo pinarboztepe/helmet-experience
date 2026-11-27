@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface: #101112;
+  --color-content: #f3f0ea;
+  --color-muted: #aaa9a4;
+  --color-line: #343637;
+  --color-accent: #d8f987;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --page-gutter: clamp(1.25rem, 5vw, 5rem);
+}
+
+body {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  background: var(--color-surface);
+  color: var(--color-content);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.site-container {
+  width: calc(100% - 2 * var(--page-gutter));
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.hero {
+  padding-block: clamp(4rem, 12vh, 10rem);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 12vw, 11rem);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+  line-height: 0.86;
+}
