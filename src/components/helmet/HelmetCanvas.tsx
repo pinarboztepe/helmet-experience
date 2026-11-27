@@ -3,6 +3,7 @@
 import { createRoot, extend } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
+import { HelmetCallouts } from "./HelmetCallouts";
 import { HelmetScene } from "./HelmetScene";
 import { assembledPose, type HelmetController } from "./helmet-config";
 
@@ -36,6 +37,7 @@ class SceneBoundary extends Component<
 
 export default function HelmetCanvas({ url, controller, onReady, onFailure }: CanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const overlay = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const element = canvas.current;
@@ -68,7 +70,7 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure }: Ca
         const store = root.render(
           <SceneBoundary onFailure={onFailure}>
             <Suspense fallback={null}>
-              <HelmetScene url={url} controller={controller} onReady={onReady} />
+              <HelmetScene url={url} controller={controller} onReady={onReady} overlay={overlay} />
             </Suspense>
           </SceneBoundary>,
         );
@@ -98,5 +100,10 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure }: Ca
     };
   }, [url, controller, onReady, onFailure]);
 
-  return <canvas ref={canvas} aria-hidden="true" className="helmet-canvas" />;
+  return (
+    <>
+      <canvas ref={canvas} aria-hidden="true" className="helmet-canvas" />
+      <HelmetCallouts overlay={overlay} />
+    </>
+  );
 }

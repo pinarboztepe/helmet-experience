@@ -476,3 +476,80 @@ body {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+.helmet-callouts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.helmet-callouts polyline {
+  fill: none;
+  stroke: #aaa5a7;
+  stroke-opacity: 0.64;
+  stroke-width: 0.85;
+}
+
+.helmet-callouts circle {
+  fill: var(--color-accent);
+}
+
+.helmet-callouts text {
+  fill: var(--color-content);
+  font: 10px var(--font-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .helmet-experience[data-model-available="true"] #anatomy {
+    min-height: 160svh;
+  }
+
+  .helmet-experience[data-model-available="true"] #engineering {
+    min-height: 130svh;
+  }
+
+  .helmet-experience[data-model-available="true"] #reassembly {
+    min-height: 240svh;
+    padding-top: 58svh;
+  }
+
+  .helmet-experience[data-model-available="true"] .experience-chapter {
+    align-items: start;
+    padding-block: 12svh;
+  }
+
+  .helmet-experience[data-model-available="true"] .experience-chapter h2 {
+    position: sticky;
+    top: 8svh;
+    font-size: clamp(2rem, 6vw, 5.5rem);
+  }
+}
+
+@media (max-width: 44rem) {
+  .helmet-callouts text {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #engineering {
+    align-content: center;
+    gap: 1rem;
+  }
+
+  .helmet-part-index {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+}

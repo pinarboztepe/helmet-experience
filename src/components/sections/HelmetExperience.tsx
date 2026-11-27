@@ -6,18 +6,26 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HelmetLoader } from "@/components/helmet/HelmetLoader";
-import { assembledPose, type HelmetController } from "@/components/helmet/helmet-config";
+import { assembledPose, type HelmetController, type HelmetPose } from "@/components/helmet/helmet-config";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
-const chapterPoses = [
-  { ...assembledPose, rotationY: 0.28, cameraZ: 4.1, modelX: 0.48 },
-  { ...assembledPose, rotationY: 0.72, cameraY: 0.32, cameraZ: 4.1, modelX: 0.66, visorAngle: -0.73 },
-  { ...assembledPose, rotationY: 1.42, cameraY: 0.42, cameraZ: 4.3, modelX: 0.66 },
-  { ...assembledPose, modelX: 0.48 },
-];
+const revealPose: HelmetPose = {
+  ...assembledPose, rotationY: 0.52, cameraZ: 4.9, modelX: 0.54, visorAngle: -0.56,
+};
+
+const explodedPose: HelmetPose = {
+  ...assembledPose, rotationY: -0.71, cameraY: 0.48, cameraZ: 8.15,
+  modelX: 0.10, modelY: 0.15, separation: 1, visorAngle: -0.12,
+};
+
+const reassembledPose: HelmetPose = {
+  ...assembledPose, rotationY: -0.87, cameraZ: 4.7, modelX: 0.55,
+};
+
+const chapterStarts = [0.14, 0.30, 0.55, 0.76];
 
 export function HelmetExperience({
   children,
@@ -57,14 +65,25 @@ export function HelmetExperience({
         },
       });
 
-      timeline.to("#hero-heading", { opacity: 0, duration: 0.55 }, 0);
+      timeline
+        .to("#hero-heading", { opacity: 0, duration: 0.095 }, 0.015)
+        .to(pose, { rotationY: -0.82, duration: 0.15, ease: "sine.out" }, 0)
+        .to(pose, { ...revealPose, duration: 0.15, ease: "sine.inOut" }, 0.15)
+        .to(pose, { ...explodedPose, duration: 0.25, ease: "sine.inOut" }, 0.30)
+        .to(pose, { callouts: 1, duration: 0.045 }, 0.55)
+        .to(pose, { callouts: 0, duration: 0.055 }, 0.705)
+        .to(pose, { ...reassembledPose, duration: 0.19, ease: "sine.inOut" }, 0.76)
+        .to(pose, { cameraZ: 5.15, duration: 0.05, ease: "sine.in" }, 0.95);
+
+      const viewport = experience.current?.querySelector(".helmet-viewport");
+      if (viewport) timeline.to(viewport, { opacity: 0, duration: 0.05 }, 0.95);
+
       chapters.forEach((chapter, index) => {
-        timeline.to(pose, { ...chapterPoses[index], duration: 1, ease: "sine.inOut" }, index);
         timeline.fromTo(chapter, { opacity: 0.45 }, {
           opacity: 1,
-          duration: 0.45,
+          duration: 0.04,
           immediateRender: false,
-        }, index + 0.55);
+        }, chapterStarts[index]);
       });
 
       return () => {

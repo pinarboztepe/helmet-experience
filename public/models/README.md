@@ -48,3 +48,19 @@ Mappings are configured in `src/components/helmet/helmet-config.ts` by glTF node
 name and, when needed, direct primitive material name. If the file is absent
 during prerendering, or if loading or WebGL initialization fails, the hero uses
 its designed placeholder. Rebuild the app when replacing the asset.
+
+## Exploded-view presentation
+
+Six identity groups are inserted beneath the original GLB parents at runtime.
+Their offsets are authored in the model's original parent-local metres, with +Y
+up and +Z toward the visor. The shell carries the existing body plastics and dark
+inserts as attached details. The visor carries both of its original primitives.
+No EPS layer, ventilation channel, or other geometry was added.
+
+The original nodes keep their local position, rotation, and scale. The visor
+hinge is evaluated from its stored closed transform on every rendered frame.
+Each separation group derives its translation directly from scroll progress
+and returns to the identity transform when the helmet is assembled. The five
+engineering callouts project points from the moving nodes into the viewport.
+The visor's runtime reflections were softened with a roughness adjustment and
+a procedural studio environment.

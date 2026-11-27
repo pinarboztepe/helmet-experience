@@ -1,75 +1,25 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Box3, Euler, Mesh, MeshPhysicalMaterial, Quaternion, Vector3 } from "three";
+import { Box3, Group, MathUtils, Mesh, MeshPhysicalMaterial, Quaternion, Vector3 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { useFrame } from "@react-three/fiber";
-import { helmetParts, visorHinge, type HelmetController, type HelmetMeshMapping } from "./helmet-config";
+import { helmetPartDefinitions, helmetParts, visorHinge, type HelmetController } from "./helmet-config";
 
 type HelmetModelProps = {
   url: string;
-  mapping: HelmetMeshMapping;
   controller: HelmetController;
+  overlay: RefObject<SVGSVGElement | null>;
 };
 
-export function HelmetModel({ url, mapping, controller }: HelmetModelProps) {
+function materialName(node: unknown) {
+  return node instanceof Mesh && !Array.isArray(node.material) ? node.material.name : undefined;
+}
+
+export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
   const { scene } = useGLTF(url, false, false);
 
   const model = useMemo(() => {
     const object = clone(scene);
-
-    const matteShell = new MeshPhysicalMaterial({
-      name: "VANTA Matte Black",
-      color: "#232428",
-      roughness: 0.58,
-      metalness: 0.04,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.52,
-    });
-
-    const targets = helmetParts.flatMap((part) =>
-      mapping[part].flatMap(({ nodeName, materialName, offset, rotation, scale: scaleMultiplier }) => {
-        const group = object.getObjectByName(nodeName);
-        if (!group) return [];
-        const nodes = materialName
-          ? [group, ...group.children].filter((node) =>
-            node instanceof Mesh && !Array.isArray(node.material) && node.material.name === materialName,
-          )
-          : [group];
-
-        return nodes.map((node) => {
-          const position = node.position.clone();
-          const quaternion = node.quaternion.clone();
-          const originalScale = node.scale.clone();
-
-          return {
-            part,
-            node,
-            position,
-            quaternion,
-            scale: originalScale,
-            targetPosition: position.clone().add(new Vector3(...(offset ?? [0, 0, 0]))),
-            targetQuaternion: quaternion.clone().multiply(
-              new Quaternion().setFromEuler(new Euler(...(rotation ?? [0, 0, 0]))),
-            ),
-            targetScale: originalScale.clone().multiply(new Vector3(...(scaleMultiplier ?? [1, 1, 1]))),
-          };
-        });
-      }),
-    );
-
-    object.traverse((node) => {
-      if (!(node instanceof Mesh) || Array.isArray(node.material)) return;
-
-      const name = node.material.name;
-      node.visible = name !== "Decal_R";
-      node.castShadow = node.visible && name !== "Visor_Smoke";
-      node.receiveShadow = node.castShadow;
-    });
-
-    for (const { part, node } of targets) {
-      if (part === "outerShell" && node instanceof Mesh) node.material = matteShell;
-    }
-
     const bounds = new Box3().setFromObject(object, true);
     const size = bounds.getSize(new Vector3());
     const diameter = Math.max(size.x, size.y, size.z);
@@ -77,42 +27,149 @@ export function HelmetModel({ url, mapping, controller }: HelmetModelProps) {
       throw new Error("The helmet GLB has no usable mesh bounds.");
     }
 
-    const scale = 2 / diameter;
-    const center = bounds.getCenter(new Vector3()).multiplyScalar(-scale);
-    const visor = targets.find(({ node }) => node.name === visorHinge.nodeName)?.node;
-    const pivot = new Vector3(...visorHinge.pivot);
-    const hingeAxis = new Vector3(...visorHinge.axis);
+    const matteShell = new MeshPhysicalMaterial({
+      name: "VANTA Matte Black",
+      color: "#2e3035",
+      roughness: 0.62,
+      metalness: 0.04,
+      clearcoat: 0.12,
+      clearcoatRoughness: 0.62,
+    });
 
-    return { object, scale, center, targets, visor, pivot, hingeAxis, matteShell };
-  }, [mapping, scene]);
+    let smoke: MeshPhysicalMaterial | undefined;
+    const parts = helmetPartDefinitions.map((part) => {
+      const root = object.getObjectByName(part.nodeName);
+      const node = part.materialName
+        ? root?.children.find((child) => materialName(child) === part.materialName)
+        : root;
 
-  useEffect(() => () => model.matteShell.dispose(), [model]);
+      if (!node?.parent) throw new Error(`Missing helmet part: ${part.materialName ?? part.nodeName}`);
 
-  const hingeRotation = useMemo(() => new Quaternion(), []);
-  const hingeShift = useMemo(() => new Vector3(), []);
-  const scaledPivot = useMemo(() => new Vector3(), []);
-
-  useFrame(() => {
-    const { separation, visorAngle } = controller.current.pose;
-
-    for (const target of model.targets) {
-      target.node.position.lerpVectors(target.position, target.targetPosition, separation);
-      target.node.quaternion.slerpQuaternions(
-        target.quaternion, target.targetQuaternion, separation,
+      // An identity transform under the original parent preserves both coordinate spaces.
+      // The visor's two nested primitives travel together under its original node.
+      const parent = node.parent;
+      const attached = parent.children.filter((child) =>
+        part.attachedMaterials?.includes(materialName(child) ?? ""),
       );
-      target.node.scale.lerpVectors(target.scale, target.targetScale, separation);
+      const group = new Group();
+      parent.add(group);
+      group.add(node, ...attached);
+
+      return {
+        group,
+        node,
+        travel: part.travel,
+        offset: new Vector3(...part.offset),
+        callout: part.callout,
+        anchor: part.callout && new Vector3(...part.callout.anchor),
+      };
+    });
+
+    object.traverse((node) => {
+      const name = materialName(node);
+      if (!(node instanceof Mesh) || !name) return;
+
+      node.visible = name !== "Decal_R";
+      node.castShadow = node.visible && name !== "Visor_Smoke";
+      node.receiveShadow = node.castShadow;
+
+      if (name === helmetParts.outerShell.materialName) node.material = matteShell;
+      if (name === "Visor_Smoke" && node.material instanceof MeshPhysicalMaterial) {
+        smoke = node.material.clone();
+        smoke.roughness = 0.19;
+        smoke.clearcoatRoughness = 0.24;
+        node.material = smoke;
+      }
+    });
+
+    const visor = object.getObjectByName(helmetParts.visor.nodeName);
+    if (!visor) throw new Error("Missing helmet visor");
+    const scale = 2 / diameter;
+
+    return {
+      object, scale, center: bounds.getCenter(new Vector3()).multiplyScalar(-scale),
+      parts, visor, matteShell, smoke,
+      visorRestPosition: visor.position.clone(),
+      visorRestRotation: visor.quaternion.clone(),
+      pivot: new Vector3(...visorHinge.pivot).multiply(visor.scale),
+      hingeAxis: new Vector3(...visorHinge.axis),
+    };
+  }, [scene]);
+
+  useEffect(() => () => {
+    model.matteShell.dispose();
+    model.smoke?.dispose();
+  }, [model]);
+
+  const scratch = useMemo(() => ({
+    hingeRotation: new Quaternion(),
+    hingeShift: new Vector3(),
+    projected: new Vector3(),
+  }), []);
+
+  const labels = useRef<{
+    svg: SVGSVGElement;
+    groups: Element[][];
+  } | null>(null);
+
+  useFrame(({ camera, size }) => {
+    const { separation, visorAngle, callouts } = controller.current.pose;
+
+    for (const { group, travel, offset } of model.parts) {
+      const progress = MathUtils.smoothstep(separation, travel[0], travel[1]);
+      if (progress === 0) group.position.set(0, 0, 0);
+      else group.position.copy(offset).multiplyScalar(progress);
     }
 
-    const { visor, pivot, hingeAxis } = model;
-    if (visor && visorAngle !== 0) {
-      hingeRotation.setFromAxisAngle(hingeAxis, visorAngle);
-      // Compensate for the exported node origin so the measured hinge stays fixed.
-      scaledPivot.copy(pivot).multiply(visor.scale);
-      hingeShift.copy(scaledPivot).applyQuaternion(hingeRotation).negate().add(scaledPivot);
-      visor.position.add(hingeShift.applyQuaternion(visor.quaternion));
-      visor.quaternion.multiply(hingeRotation);
+    const { visor, pivot, hingeAxis, visorRestPosition, visorRestRotation } = model;
+    visor.position.copy(visorRestPosition);
+    visor.quaternion.copy(visorRestRotation);
+    if (visorAngle !== 0) {
+      scratch.hingeRotation.setFromAxisAngle(hingeAxis, visorAngle);
+      scratch.hingeShift.copy(pivot).applyQuaternion(scratch.hingeRotation).negate().add(pivot);
+      visor.position.add(scratch.hingeShift.applyQuaternion(visorRestRotation));
+      visor.quaternion.multiply(scratch.hingeRotation);
     }
-  });
+
+    const svg = overlay.current;
+    if (!svg) return;
+
+    svg.style.setProperty("opacity", String(callouts));
+    if (callouts <= 0) return;
+
+    if (labels.current?.svg !== svg) {
+      labels.current = { svg, groups: Array.from(svg.querySelectorAll("g"), (group) => Array.from(group.children)) };
+    }
+
+    const { width, height } = size;
+    const mobile = width < 700;
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+    let index = 0;
+    for (const { anchor, callout, node } of model.parts) {
+      if (!anchor || !callout) continue;
+
+      const [line, dot, text] = labels.current.groups[index++];
+      const { x, y } = node.localToWorld(scratch.projected.copy(anchor)).project(camera);
+      const pointX = (x + 1) * width / 2;
+      const pointY = (1 - y) * height / 2;
+      const inset = mobile ? 14 : width * 0.075;
+      const side = mobile ? (callout.mobileSide ?? callout.side) : callout.side;
+      const labelX = side === "right" ? width - inset : inset;
+      const labelY = (mobile ? (callout.mobileHeight ?? callout.height) : callout.height) * height;
+      const lineY = labelY + 8;
+      const elbow = side === "right"
+        ? Math.min(labelX - 12, pointX + 30)
+        : Math.max(labelX + 12, pointX - 30);
+
+      line.setAttribute("points", `${labelX},${lineY} ${elbow},${lineY} ${pointX},${pointY}`);
+      dot.setAttribute("cx", String(pointX));
+      dot.setAttribute("cy", String(pointY));
+      text.setAttribute("text-anchor", side === "right" ? "end" : "start");
+      text.setAttribute("x", String(labelX));
+      text.setAttribute("y", String(labelY));
+    }
+  }, -1);
 
   return (
     <group position={model.center} scale={model.scale} dispose={null}>

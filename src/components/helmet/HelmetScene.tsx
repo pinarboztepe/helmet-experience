@@ -1,16 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { HelmetLighting } from "./HelmetLighting";
 import { HelmetModel } from "./HelmetModel";
-import { helmetMeshMapping, type HelmetController } from "./helmet-config";
+import { type HelmetController } from "./helmet-config";
 
 export function HelmetScene({
   url,
   controller,
   onReady,
+  overlay,
 }: {
   url: string;
+  overlay: RefObject<SVGSVGElement | null>;
   controller: HelmetController;
   onReady: (invalidate: () => void) => () => void;
 }) {
@@ -25,23 +27,24 @@ export function HelmetScene({
   useFrame(({ camera, size }) => {
     const pose = controller.current.pose;
     camera.position.set(pose.cameraX, pose.cameraY, pose.cameraZ);
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, -0.12 * pose.separation, 0);
+    camera.updateMatrixWorld();
 
     if (root.current) {
       const aspect = size.width / Math.max(1, size.height);
-      const portraitFit = Math.min(1, aspect * 1.04);
+      const portraitFit = Math.min(1, aspect * (1.12 + 0.10 * pose.separation));
       const lateralFit = Math.min(1, Math.max(0, (aspect - 0.75) * 2));
       root.current.scale.setScalar(portraitFit);
       root.current.rotation.y = pose.rotationY;
       root.current.position.set(pose.modelX * lateralFit, pose.modelY, 0);
     }
-  });
+  }, -2);
 
   return (
     <>
       <HelmetLighting />
       <group ref={root}>
-        <HelmetModel url={url} mapping={helmetMeshMapping} controller={controller} />
+        <HelmetModel url={url} controller={controller} overlay={overlay} />
       </group>
     </>
   );
