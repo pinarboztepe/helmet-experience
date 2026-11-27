@@ -11,6 +11,8 @@
 
 :root {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --page-gutter: clamp(1.25rem, 5vw, 5rem);
   --header-height: 5.25rem;
 }
@@ -130,6 +132,8 @@ body {
 .hero-inner {
   position: relative;
   display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
   justify-items: center;
   align-items: center;
@@ -167,9 +171,9 @@ body {
   padding-bottom: 0.06em;
   text-align: center;
   text-transform: uppercase;
-  font-size: clamp(1.65rem, min(13.2vw, 17svh), 12rem);
+  font-size: clamp(1.65rem, min(14.5cqi, 17svh), 12rem);
   font-weight: 700;
-  letter-spacing: -0.094em;
+  letter-spacing: -0.07em;
   line-height: 0.82;
 }
 
@@ -339,6 +343,10 @@ body {
 
   .hero-inner {
     padding-top: calc(var(--header-height) + clamp(2rem, 10svh, 5rem));
+  }
+
+  .hero-title {
+    font-size: clamp(1.65rem, 14cqi, 4.25rem);
   }
 
   .model-stage {

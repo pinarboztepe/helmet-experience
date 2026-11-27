@@ -21,6 +21,7 @@ export function Navbar() {
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.from("[data-nav-entry]", {
+        immediateRender: false,
         opacity: 0,
         y: -8,
         duration: 0.65,

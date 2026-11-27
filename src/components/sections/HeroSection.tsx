@@ -15,7 +15,7 @@ export function HeroSection() {
   useGSAP(() => {
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.timeline({ defaults: { ease: "power3.out" } })
+      gsap.timeline({ defaults: { ease: "power3.out", immediateRender: false } })
         .from(".hero-title-word", { yPercent: 110, duration: 1.05, stagger: 0.12 })
         .from(".model-stage", { opacity: 0, y: 14, duration: 0.9 }, 0.28)
         .from("[data-hero-detail]", { opacity: 0, y: 8, duration: 0.65, stagger: 0.09 }, 0.55);
