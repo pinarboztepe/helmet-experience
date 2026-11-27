@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { helmetAsset, helmetPartDefinitions } from "@/components/helmet/helmet-config";
 import { HelmetExperience } from "@/components/sections/HelmetExperience";
 import { HeroSection } from "@/components/sections/HeroSection";
+import { ProductConfigurator } from "@/components/sections/ProductConfigurator";
 
 const chapters = [
-  { id: "reveal", title: "The Reveal" },
-  { id: "anatomy", title: "Anatomy" },
-  { id: "engineering", title: "Engineering" },
-  { id: "reassembly", title: "Reassembly" },
+  { id: "reveal", name: "The Reveal", lines: ["Every Detail", "Matters."], support: "Nothing here is by accident." },
+  { id: "anatomy", name: "Anatomy", lines: ["More Than", "Meets the Eye."], support: "Discover what lies beneath the surface." },
+  { id: "engineering", name: "Engineering", lines: ["Precision in", "Every Part."], support: "Explore the anatomy of VANTA." },
+  { id: "reassembly", name: "Reassembly", lines: ["Made to Move", "as One."], support: "Every element. One purpose." },
 ];
 
 export default async function Home() {
@@ -18,35 +19,64 @@ export default async function Home() {
   });
   const modelUrl = file?.isFile() && file.size > 0 ? helmetAsset.url : null;
 
+  const collection = (
+    <section id="collection" className="collection" tabIndex={-1} aria-labelledby="collection-heading">
+      <div className="collection-intro">
+        <p className="editorial-label">06 / Collection</p>
+        <h2 id="collection-heading">Make It Yours.</h2>
+        <p>Your road. Your rules. Your VANTA.</p>
+      </div>
+      <ProductConfigurator modelUrl={modelUrl} />
+    </section>
+  );
+
   return (
-    <main id="main-content" tabIndex={-1}>
-      <HelmetExperience modelUrl={modelUrl}>
-        <HeroSection />
-        {chapters.map(({ id, title }) => (
-          <section className="experience-chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
-            <h2 id={`${id}-heading`} data-experience-chapter>{title}</h2>
-            {id === "engineering" && modelUrl && (
-              <ul className="sr-only motion-reduce:not-sr-only helmet-part-index editorial-label" aria-label="Helmet parts">
-                {helmetPartDefinitions.map(({ callout }) => callout && (
-                  <li key={callout.label}>{callout.label}</li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </HelmetExperience>
-      <section className="chapter" id="collection" tabIndex={-1} aria-labelledby="collection-heading">
-        <h2 id="collection-heading">Collection</h2>
-        <p className="editorial-label">Coming soon</p>
-      </section>
-      {modelUrl && (
-        <footer className="model-credit">
-          Motorcycle Helmet by <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>
-          {" · "}
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-          {" · Adapted with a matte finish, removed decals, and visor and part animations."}
-        </footer>
-      )}
-    </main>
+    <>
+      <main id="main-content" tabIndex={-1}>
+        <HelmetExperience modelUrl={modelUrl} collection={collection}>
+          <HeroSection />
+          {chapters.map(({ id, name, lines, support }, index) => (
+            <section className="experience-chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
+              <div className="chapter-copy" data-experience-chapter>
+                <p className="editorial-label">{String(index + 2).padStart(2, "0")} / {name}</p>
+                <h2 id={`${id}-heading`}>
+                  {lines.map((line, lineIndex) => (
+                    <span className="chapter-mask" key={line}>
+                      {lineIndex > 0 && " "}<span className="chapter-line">{line}</span>
+                    </span>
+                  ))}
+                </h2>
+                <p className="chapter-support">{support}</p>
+                {id === "engineering" && modelUrl && (
+                  <ul className="sr-only motion-reduce:not-sr-only helmet-part-index editorial-label" aria-label="Helmet parts">
+                    {helmetPartDefinitions.map(({ callout }) => callout && (
+                      <li key={callout.label}>{callout.label}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          ))}
+        </HelmetExperience>
+      </main>
+      <footer className="experience-footer">
+        <a href="#top" className="wordmark" aria-label="VANTA home">VANTA<span>.</span></a>
+        <nav aria-label="Footer">
+          <a href="#engineering">Technology</a>
+          <a href="#collection">Collection</a>
+          <a href="#reveal">About</a>
+          <a href="#top">Back to top ↑</a>
+        </nav>
+        <p>VANTA is a concept project.</p>
+        {modelUrl && (
+          <p className="model-credit">
+            Motorcycle Helmet by <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>
+            {" · "}
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+            {" · Adapted with new finishes, removed decals, and visor and part animations."}
+          </p>
+        )}
+      </footer>
+    </>
   );
 }

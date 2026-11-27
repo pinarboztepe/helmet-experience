@@ -1,0 +1,152 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { assembledPose, matteBlack, type HelmetController } from "@/components/helmet/helmet-config";
+import { useProductCanvasAllowed } from "./HelmetExperience";
+
+const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
+
+const finishes = [
+  { name: "Obsidian Black", color: matteBlack },
+  { name: "Arctic White", color: "#e8e5df" },
+  { name: "Crimson Red", color: "#a51229" },
+  { name: "Titanium Grey", color: "#747984" },
+] as const;
+
+const sizes = ["XS", "S", "M", "L", "XL"] as const;
+const initialAngle = -0.84;
+
+export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
+  const groupId = useId();
+  const preview = useRef<HTMLDivElement>(null);
+  const controller = useRef<HelmetController["current"]>({
+    pose: { ...assembledPose, rotationY: initialAngle, cameraZ: 4.35, modelX: 0, modelY: 0 },
+    invalidate: null,
+  });
+  const drag = useRef<{ id: number; x: number } | null>(null);
+  const [finish, setFinish] = useState<(typeof finishes)[number]>(finishes[0]);
+  const [size, setSize] = useState<(typeof sizes)[number]>("M");
+  const [inView, setInView] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const allowed = useProductCanvasAllowed();
+  const active = allowed && inView && status !== "failed" && Boolean(modelUrl);
+  const ready = active && status === "ready";
+  const unavailable = !modelUrl || status === "failed";
+
+  useEffect(() => {
+    const element = preview.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const onReady = useCallback((invalidate: () => void) => {
+    const scene = controller.current;
+    scene.invalidate = invalidate;
+    setStatus((previous) => previous === "failed" ? previous : "ready");
+    return () => {
+      if (scene.invalidate !== invalidate) return;
+      scene.invalidate = null;
+      drag.current = null;
+      setStatus((previous) => previous === "ready" ? "loading" : previous);
+    };
+  }, []);
+  const onFailure = useCallback(() => setStatus("failed"), []);
+
+  function turn(angle: number) {
+    const scene = controller.current;
+    scene.pose.rotationY = (scene.pose.rotationY + angle) % (Math.PI * 2);
+    scene.invalidate?.();
+  }
+
+  return (
+    <div className="product-configurator">
+      <div>
+        <div
+          className="product-preview"
+          data-inspectable={ready}
+          ref={preview}
+          onPointerDown={(event) => {
+            if (!ready || !event.isPrimary || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = { id: event.pointerId, x: event.clientX };
+          }}
+          onPointerMove={(event) => {
+            const gesture = drag.current;
+            if (gesture?.id !== event.pointerId) return;
+            turn((event.clientX - gesture.x) * 0.012);
+            gesture.x = event.clientX;
+          }}
+          onLostPointerCapture={() => { drag.current = null; }}
+        >
+          {active && modelUrl && (
+            <HelmetCanvas
+              url={modelUrl}
+              controller={controller}
+              onReady={onReady}
+              onFailure={onFailure}
+              showCallouts={false}
+            />
+          )}
+          {!ready && (
+            <p className="product-preview-status editorial-label" role="status">
+              {unavailable ? "3D preview unavailable" : active ? "Loading 3D preview" : "360° product view"}
+            </p>
+          )}
+        </div>
+        <div className="product-inspection" role="group" aria-label="Product inspection controls">
+          <p>360° inspection{ready ? " · Drag to rotate" : ""}</p>
+          <button type="button" disabled={!ready} onClick={() => turn(-Math.PI / 8)} aria-label="Rotate helmet left">←</button>
+          <button type="button" disabled={!ready} onClick={() => turn(Math.PI / 8)} aria-label="Rotate helmet right">→</button>
+        </div>
+      </div>
+
+      <div className="product-options">
+        <h3>VANTA / 01</h3>
+        <fieldset>
+          <legend>Finish <span>{finish.name}</span></legend>
+          <div className="product-choices">
+            {finishes.map((option) => (
+              <label key={option.name} className="finish-choice">
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${groupId}-finish`}
+                  value={option.name}
+                  checked={finish === option}
+                  onChange={() => {
+                    setFinish(option);
+                    controller.current.shellColor = option.color;
+                    controller.current.invalidate?.();
+                  }}
+                />
+                <span style={{ backgroundColor: option.color }} />
+                <span className="sr-only">{option.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Size <span>{size}</span></legend>
+          <div className="product-choices">
+            {sizes.map((option) => (
+              <label key={option} className="size-choice">
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${groupId}-size`}
+                  value={option}
+                  checked={size === option}
+                  onChange={() => setSize(option)}
+                />
+                <span>{option}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </div>
+  );
+}

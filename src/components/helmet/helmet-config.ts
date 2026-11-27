@@ -64,6 +64,8 @@ export const visorHinge = {
   axis: [1, 0, 0],
 } as const;
 
+export const matteBlack = "#26272c";
+
 export const assembledPose = {
   cameraX: 0,
   cameraY: 0.29,
@@ -80,5 +82,6 @@ export type HelmetPose = typeof assembledPose;
 
 export type HelmetController = RefObject<{
   pose: HelmetPose;
+  shellColor?: string;
   invalidate: (() => void) | null;
 }>;

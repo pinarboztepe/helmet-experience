@@ -11,6 +11,7 @@ extend({ CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMa
 
 type CanvasProps = {
   url: string;
+  showCallouts?: boolean;
   controller: HelmetController;
   onReady: (invalidate: () => void) => () => void;
   onFailure: () => void;
@@ -35,7 +36,7 @@ class SceneBoundary extends Component<
   }
 }
 
-export default function HelmetCanvas({ url, controller, onReady, onFailure }: CanvasProps) {
+export default function HelmetCanvas({ url, controller, onReady, onFailure, showCallouts = true }: CanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<SVGSVGElement>(null);
 
@@ -103,7 +104,7 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure }: Ca
   return (
     <>
       <canvas ref={canvas} aria-hidden="true" className="helmet-canvas" />
-      <HelmetCallouts overlay={overlay} />
+      {showCallouts && <HelmetCallouts overlay={overlay} />}
     </>
   );
 }

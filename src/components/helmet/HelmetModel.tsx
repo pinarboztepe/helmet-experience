@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { Box3, Group, MathUtils, Mesh, MeshPhysicalMaterial, Quaternion, Vector3 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { useFrame } from "@react-three/fiber";
-import { helmetPartDefinitions, helmetParts, visorHinge, type HelmetController } from "./helmet-config";
+import { helmetPartDefinitions, helmetParts, matteBlack, visorHinge, type HelmetController } from "./helmet-config";
 
 type HelmetModelProps = {
   url: string;
@@ -29,7 +29,7 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
 
     const matteShell = new MeshPhysicalMaterial({
       name: "VANTA Matte Black",
-      color: "#2e3035",
+      color: matteBlack,
       roughness: 0.62,
       metalness: 0.04,
       clearcoat: 0.12,
@@ -112,7 +112,14 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
     groups: Element[][];
   } | null>(null);
 
+  const appliedFinish = useRef(matteBlack);
+
   useFrame(({ camera, size }) => {
+    const finish = controller.current.shellColor ?? matteBlack;
+    if (finish !== appliedFinish.current) {
+      model.matteShell.color.set(finish);
+      appliedFinish.current = finish;
+    }
     const { separation, visorAngle, callouts } = controller.current.pose;
 
     for (const { group, travel, offset } of model.parts) {
@@ -155,7 +162,11 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
       const pointY = (1 - y) * height / 2;
       const inset = mobile ? 14 : width * 0.075;
       const side = mobile ? (callout.mobileSide ?? callout.side) : callout.side;
-      const labelX = side === "right" ? width - inset : inset;
+      const labelX = mobile
+        ? (side === "right" ? width - inset : inset)
+        : side === "right"
+          ? MathUtils.clamp(pointX + 130, width * 0.70, width - inset - 95)
+          : MathUtils.clamp(pointX - 130, inset + 95, width * 0.31);
       const labelY = (mobile ? (callout.mobileHeight ?? callout.height) : callout.height) * height;
       const lineY = labelY + 8;
       const elbow = side === "right"
@@ -165,7 +176,7 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
       line.setAttribute("points", `${labelX},${lineY} ${elbow},${lineY} ${pointX},${pointY}`);
       dot.setAttribute("cx", String(pointX));
       dot.setAttribute("cy", String(pointY));
-      text.setAttribute("text-anchor", side === "right" ? "end" : "start");
+      text.setAttribute("text-anchor", mobile ? (side === "right" ? "end" : "start") : (side === "right" ? "start" : "end"));
       text.setAttribute("x", String(labelX));
       text.setAttribute("y", String(labelY));
     }

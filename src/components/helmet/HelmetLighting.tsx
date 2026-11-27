@@ -56,8 +56,8 @@ export function HelmetLighting() {
         shadow-camera-near={0.1}
         shadow-camera-far={14}
       />
-      <directionalLight color="#e7edf8" position={[4, 1, 4]} intensity={1.65} />
-      <directionalLight color="#dce5ff" position={[-2, 3, -4]} intensity={1.15} />
+      <directionalLight color="#e7edf8" position={[4, 1, 4]} intensity={1.9} />
+      <directionalLight color="#dce5ff" position={[-2, 3, -4]} intensity={1.35} />
       <directionalLight color="#e63946" position={[3, 1, -4]} intensity={0.85} />
     </>
   );
