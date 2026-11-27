@@ -29,7 +29,7 @@ export function HelmetScene({
 
     if (root.current) {
       const aspect = size.width / Math.max(1, size.height);
-      const portraitFit = Math.min(1, aspect * 1.25);
+      const portraitFit = Math.min(1, aspect * 1.04);
       const lateralFit = Math.min(1, Math.max(0, (aspect - 0.75) * 2));
       root.current.scale.setScalar(portraitFit);
       root.current.rotation.y = pose.rotationY;

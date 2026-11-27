@@ -9,6 +9,7 @@ export const helmetParts = [
   "outerShell",
   "visor",
   "epsLiner",
+  "trim",
   "interiorPadding",
   "ventilation",
   "chinStrap",
@@ -19,6 +20,7 @@ export type VectorTuple = readonly [number, number, number];
 
 export type HelmetPartTarget = {
   nodeName: string;
+  materialName?: string;
   offset?: VectorTuple;
   rotation?: VectorTuple;
   scale?: VectorTuple;
@@ -26,24 +28,38 @@ export type HelmetPartTarget = {
 
 export type HelmetMeshMapping = Record<HelmetPart, readonly HelmetPartTarget[]>;
 
-// Populate with unique node names from the licensed GLB after delivery.
 export const helmetMeshMapping: HelmetMeshMapping = {
-  outerShell: [],
-  visor: [],
+  outerShell: [{ nodeName: "Helmet", materialName: "Moto_Graphic" }],
+  visor: [{ nodeName: "Visor" }],
   epsLiner: [],
-  interiorPadding: [],
-  ventilation: [],
-  chinStrap: [],
+  trim: [{ nodeName: "Helmet", materialName: "Trim" }],
+  interiorPadding: [{ nodeName: "Helmet", materialName: "Liner" }],
+  ventilation: [
+    { nodeName: "Helmet", materialName: "Black_Plastic" },
+    { nodeName: "Helmet", materialName: "Dark" },
+  ],
+  chinStrap: [
+    { nodeName: "Helmet", materialName: "Strap" },
+    { nodeName: "Helmet", materialName: "Steel" },
+  ],
 };
+
+// Centre of the mirrored side hardware, measured in Visor-local coordinates.
+export const visorHinge = {
+  nodeName: "Visor",
+  pivot: [0, -0.00094, 0.0048],
+  axis: [1, 0, 0],
+} as const;
 
 export const assembledPose = {
   cameraX: 0,
   cameraY: 0.2,
-  cameraZ: 4.7,
-  modelX: 0,
+  cameraZ: 4.18,
+  modelX: 0.30,
   modelY: 0,
-  rotationY: -0.32,
+  rotationY: -0.58,
   separation: 0,
+  visorAngle: 0,
 };
 
 export type HelmetPose = typeof assembledPose;

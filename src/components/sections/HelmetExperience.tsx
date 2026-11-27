@@ -13,10 +13,10 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
 const chapterPoses = [
-  { ...assembledPose, rotationY: 0.35, cameraZ: 4.5, modelX: 0.55 },
-  { ...assembledPose, rotationY: 0.95, cameraY: 0.38, cameraZ: 4.3, modelX: 0.6 },
-  { ...assembledPose, rotationY: 1.65, cameraY: 0.55, cameraZ: 4.4, modelX: 0.6 },
-  { ...assembledPose, modelX: 0.5 },
+  { ...assembledPose, rotationY: 0.28, cameraZ: 4.1, modelX: 0.48 },
+  { ...assembledPose, rotationY: 0.72, cameraY: 0.32, cameraZ: 4.1, modelX: 0.66, visorAngle: -0.73 },
+  { ...assembledPose, rotationY: 1.42, cameraY: 0.42, cameraZ: 4.3, modelX: 0.66 },
+  { ...assembledPose, modelX: 0.48 },
 ];
 
 export function HelmetExperience({
@@ -59,7 +59,7 @@ export function HelmetExperience({
 
       timeline.to("#hero-heading", { opacity: 0, duration: 0.55 }, 0);
       chapters.forEach((chapter, index) => {
-        timeline.to(pose, { ...chapterPoses[index], duration: 1 }, index);
+        timeline.to(pose, { ...chapterPoses[index], duration: 1, ease: "sine.inOut" }, index);
         timeline.fromTo(chapter, { opacity: 0.45 }, {
           opacity: 1,
           duration: 0.45,
@@ -80,7 +80,12 @@ export function HelmetExperience({
   const ready = Boolean(showCanvas && status === "ready");
 
   return (
-    <div className="helmet-experience" data-model-ready={ready} ref={experience}>
+    <div
+      className="helmet-experience"
+      data-model-available={Boolean(showCanvas)}
+      data-model-ready={ready}
+      ref={experience}
+    >
       {showCanvas && (
         <div className="helmet-viewport">
           <HelmetCanvas

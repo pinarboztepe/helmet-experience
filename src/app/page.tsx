@@ -32,6 +32,14 @@ export default async function Home() {
         <h2 id="collection-heading">Collection</h2>
         <p className="editorial-label">Coming soon</p>
       </section>
+      {modelUrl && (
+        <footer className="model-credit">
+          Motorcycle Helmet by <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>
+          {" · "}
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          {" · Adapted with a matte finish, removed decals, and visor animation."}
+        </footer>
+      )}
     </main>
   );
 }

@@ -54,7 +54,7 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure }: Ca
           size,
           frameloop: "demand",
           dpr: [1, 1.5],
-          shadows: true,
+          shadows: "percentage",
           gl: { alpha: true, antialias: true },
           camera: {
             fov: 32,

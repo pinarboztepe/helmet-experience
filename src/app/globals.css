@@ -161,7 +161,30 @@ body {
 }
 
 .helmet-experience[data-model-ready="true"] .model-placeholder {
-  visibility: hidden;
+  display: none;
+}
+
+@media (min-aspect-ratio: 5/4) and (min-width: 60rem) {
+  .helmet-experience[data-model-available="true"] .hero-kicker {
+    justify-self: start;
+  }
+
+  .helmet-experience[data-model-available="true"] .hero-title {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .helmet-experience[data-model-ready="true"] .helmet-canvas {
+    animation: helmet-entrance 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes helmet-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem) scale(0.985);
+  }
 }
 
 .hero {
@@ -439,4 +462,17 @@ body {
     height: clamp(4rem, 20svh, 7rem);
     margin-block: 0 0.6rem;
   }
+}
+
+.model-credit {
+  border-top: 1px solid var(--color-line);
+  padding: 1rem var(--page-gutter);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.model-credit a {
+  color: var(--color-content);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
