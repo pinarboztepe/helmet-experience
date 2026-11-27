@@ -120,21 +120,60 @@ body {
   cursor: pointer;
 }
 
-.hero {
+.helmet-experience {
   position: relative;
   isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background:
-    radial-gradient(ellipse at 50% 60%, #311419 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 45%, #1d1d1d 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 56%, #211215 0%, transparent 58%) top / 100% 100svh no-repeat,
+    radial-gradient(ellipse at 50% 42%, #191919 0%, transparent 72%) top / 100% 100svh no-repeat,
     var(--color-surface);
 }
 
-.hero-inner {
+.helmet-viewport,
+.helmet-track {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.helmet-viewport {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-self: start;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+}
+
+.helmet-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.helmet-load-status {
+  position: absolute;
+  inset: auto 0 5.75rem;
+  text-align: center;
+}
+
+.helmet-experience[data-model-ready="true"] .model-placeholder {
+  visibility: hidden;
+}
+
+.hero {
   position: relative;
+}
+
+.hero-inner {
   display: grid;
   container-type: inline-size;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
+  position: relative;
   justify-items: center;
   align-items: center;
   min-height: 100svh;
@@ -197,12 +236,6 @@ body {
   margin-block: -1.25rem 1.25rem;
 }
 
-.model-stage canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .model-placeholder {
   position: relative;
   display: grid;
@@ -236,6 +269,8 @@ body {
 }
 
 .hero-footer {
+  position: relative;
+  z-index: 3;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
@@ -303,7 +338,21 @@ body {
   border-top: 1px solid var(--color-line);
 }
 
-.chapter h2 {
+.experience-chapter {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: 3rem var(--page-gutter);
+}
+
+.experience-chapter h2 {
+  position: relative;
+  z-index: 3;
+  width: fit-content;
+}
+
+.chapter h2,
+.experience-chapter h2 {
   font-size: clamp(2.25rem, 8vw, 7rem);
   font-weight: 700;
   line-height: 1;
@@ -343,6 +392,15 @@ body {
 
   .hero-inner {
     padding-top: calc(var(--header-height) + clamp(2rem, 10svh, 5rem));
+  }
+
+  .experience-chapter {
+    align-items: end;
+  }
+
+  .chapter h2,
+  .experience-chapter h2 {
+    font-size: clamp(2rem, 8vw, 3.5rem);
   }
 
   .hero-title {

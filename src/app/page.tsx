@@ -1,3 +1,7 @@
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
+import { helmetAsset } from "@/components/helmet/helmet-config";
+import { HelmetExperience } from "@/components/sections/HelmetExperience";
 import { HeroSection } from "@/components/sections/HeroSection";
 
 const chapters = [
@@ -5,19 +9,29 @@ const chapters = [
   { id: "anatomy", title: "Anatomy" },
   { id: "engineering", title: "Engineering" },
   { id: "reassembly", title: "Reassembly" },
-  { id: "collection", title: "Collection" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const file = await stat(join(process.cwd(), helmetAsset.file)).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  const modelUrl = file?.isFile() && file.size > 0 ? helmetAsset.url : null;
+
   return (
     <main id="main-content" tabIndex={-1}>
-      <HeroSection />
-      {chapters.map(({ id, title }) => (
-        <section className="chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
-          <h2 id={`${id}-heading`}>{title}</h2>
-          <p className="editorial-label">Coming soon</p>
-        </section>
-      ))}
+      <HelmetExperience modelUrl={modelUrl}>
+        <HeroSection />
+        {chapters.map(({ id, title }) => (
+          <section className="experience-chapter" key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-heading`}>
+            <h2 id={`${id}-heading`} data-experience-chapter>{title}</h2>
+          </section>
+        ))}
+      </HelmetExperience>
+      <section className="chapter" id="collection" tabIndex={-1} aria-labelledby="collection-heading">
+        <h2 id="collection-heading">Collection</h2>
+        <p className="editorial-label">Coming soon</p>
+      </section>
     </main>
   );
 }
