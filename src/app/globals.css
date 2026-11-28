@@ -160,19 +160,49 @@ body {
   width: 100%;
   height: 100vh;
   height: 100svh;
+  overflow: clip;
   pointer-events: none;
 }
 
 .helmet-poster {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   z-index: 1;
-  width: 100%;
+  width: auto;
   height: 100%;
+  max-width: none;
   object-fit: contain;
   pointer-events: none;
   opacity: 1;
+  transform: translate(-50%, -50%);
   transition: opacity 420ms ease;
+}
+
+/* Match the poster's full-frame render to the camera's viewport-based fit. */
+@media (max-aspect-ratio: 25/28) {
+  .helmet-poster {
+    width: 179.2vw;
+    height: 112vw;
+  }
+}
+
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 25/28) {
+  .helmet-poster {
+    left: calc(50% + 25.7vw - 43.8svh);
+  }
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .helmet-poster {
+    left: calc(50% - 32.7vw);
+  }
+}
+
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 5/4) {
+  .helmet-poster {
+    left: calc(50% + clamp(-29.2svh, calc(58.4vw - 73svh), 0px));
+  }
 }
 
 .helmet-experience[data-model-ready="true"] .helmet-poster {
@@ -224,19 +254,6 @@ body {
 
   .helmet-experience[data-model-available="true"] .hero-title {
     text-align: left;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .helmet-experience[data-model-ready="true"] .helmet-viewport {
-    animation: helmet-entrance 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-@keyframes helmet-entrance {
-  from {
-    opacity: 0;
-    transform: translateY(0.85rem) scale(0.985);
   }
 }
 

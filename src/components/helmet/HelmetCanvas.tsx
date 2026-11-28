@@ -5,7 +5,7 @@ import { Component, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { HelmetCallouts } from "./HelmetCallouts";
 import { HelmetScene } from "./HelmetScene";
-import { assembledPose, type HelmetController } from "./helmet-config";
+import { type HelmetController } from "./helmet-config";
 
 extend({ CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry });
 
@@ -51,6 +51,7 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure, show
 
     async function mount(element: HTMLCanvasElement, viewport: HTMLElement) {
       const size = { width: viewport.clientWidth, height: viewport.clientHeight, top: 0, left: 0 };
+      const pose = controller.current.pose;
       try {
         root = createRoot(element);
         await root.configure({
@@ -63,7 +64,7 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure, show
             fov: 32,
             near: 0.1,
             far: 30,
-            position: [assembledPose.cameraX, assembledPose.cameraY, assembledPose.cameraZ],
+            position: [pose.cameraX, pose.cameraY, pose.cameraZ],
           },
         });
         if (!active) return;

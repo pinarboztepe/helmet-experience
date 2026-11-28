@@ -45,6 +45,7 @@ export function HelmetExperience({
 }) {
   const experience = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const [hasRendered, setHasRendered] = useState(false);
   const [cinematicInView, setCinematicInView] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
@@ -63,6 +64,7 @@ export function HelmetExperience({
   const onReady = useCallback((invalidate: () => void) => {
     const scene = controller.current;
     scene.invalidate = invalidate;
+    setHasRendered(true);
     setStatus((current) => current === "loading" ? "ready" : current);
 
     return () => {
@@ -70,7 +72,10 @@ export function HelmetExperience({
       setStatus((current) => current === "ready" ? "loading" : current);
     };
   }, []);
-  const onFailure = useCallback(() => setStatus("failed"), []);
+  const onFailure = useCallback(() => {
+    setHasRendered(false);
+    setStatus("failed");
+  }, []);
 
   const showCanvas = Boolean(modelUrl);
   const renderCanvas = showCanvas && status !== "failed";
@@ -184,7 +189,7 @@ export function HelmetExperience({
     return () => motion.revert();
   }, { scope: experience, dependencies: [showCanvas], revertOnUpdate: true });
 
-  const ready = Boolean(showCanvas && status === "ready");
+  const ready = Boolean(showCanvas && (status === "ready" || hasRendered));
 
   return (
     <ProductCanvasAllowed.Provider value={!cinematicInView}>

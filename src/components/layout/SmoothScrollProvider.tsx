@@ -44,16 +44,13 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
       if (lenis) {
         lenis.scrollTo(destination, {
-          duration: 0.85,
-          immediate: id === "top",
+          immediate: true,
           force: true,
           onComplete: finish,
         });
       } else {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: destination, behavior: reducedMotion || id === "top" ? "auto" : "smooth" });
-        if (reducedMotion || id === "top") finish();
-        else window.addEventListener("scrollend", finish, { once: true });
+        window.scrollTo({ top: destination, behavior: "auto" });
+        finish();
       }
     }
 
@@ -82,9 +79,9 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
     function handleClick(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const origin = event.target;
-      if (!(origin instanceof Element)) return;
-      const anchor = origin.closest<HTMLAnchorElement>("a[href^='#']");
+      const anchor = event.composedPath().find((origin): origin is HTMLAnchorElement =>
+        origin instanceof HTMLAnchorElement && origin.matches("a[href^='#']"),
+      );
       if (!anchor || anchor.target || anchor.hasAttribute("download")) return;
 
       const url = new URL(anchor.href, window.location.href);
@@ -94,7 +91,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       scrollToHash(url.hash, true);
     }
 
-    document.addEventListener("click", handleClick);
+    document.addEventListener("click", handleClick, true);
     window.addEventListener("popstate", followLocation);
     window.addEventListener("hashchange", followLocation);
 
@@ -104,7 +101,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelAnimationFrame(locationFrame);
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", handleClick, true);
       window.removeEventListener("popstate", followLocation);
       window.removeEventListener("hashchange", followLocation);
       window.history.scrollRestoration = previousScrollRestoration;
