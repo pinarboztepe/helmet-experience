@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { HelmetLoader } from "@/components/helmet/HelmetLoader";
 import { assembledPose, type HelmetController, type HelmetPose } from "@/components/helmet/helmet-config";
 
 import "./story.css";
@@ -46,6 +46,7 @@ export function HelmetExperience({
   const experience = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [cinematicInView, setCinematicInView] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const element = experience.current;
@@ -66,11 +67,13 @@ export function HelmetExperience({
 
     return () => {
       if (scene.invalidate === invalidate) scene.invalidate = null;
+      setStatus((current) => current === "ready" ? "loading" : current);
     };
   }, []);
   const onFailure = useCallback(() => setStatus("failed"), []);
 
-  const showCanvas = Boolean(modelUrl && status !== "failed");
+  const showCanvas = Boolean(modelUrl);
+  const renderCanvas = showCanvas && status !== "failed";
 
   useEffect(() => {
     if (!modelUrl || !cinematicInView || status !== "loading") return;
@@ -192,19 +195,43 @@ export function HelmetExperience({
         ref={experience}
       >
         <div className="helmet-atmosphere" aria-hidden="true" />
-        {showCanvas && modelUrl && (
-          <div className="helmet-viewport">
-            {cinematicInView && (
-              <HelmetCanvas
-                url={modelUrl}
-                controller={controller}
-                onReady={onReady}
-                onFailure={onFailure}
-              />
-            )}
-            {status === "loading" && cinematicInView && <HelmetLoader />}
-          </div>
-        )}
+        <div className="helmet-viewport">
+          <Image
+            className="helmet-poster"
+            src="/images/helmet-hero.webp"
+            alt=""
+            width={1440}
+            height={900}
+            sizes="100vw"
+            preload
+            unoptimized
+          />
+          {renderCanvas && cinematicInView && modelUrl && (
+            <HelmetCanvas
+              key={attempt}
+              url={modelUrl}
+              controller={controller}
+              onReady={onReady}
+              onFailure={onFailure}
+            />
+          )}
+          {status === "failed" && modelUrl && (
+            <button
+              className="helmet-retry"
+              type="button"
+              onClick={() => {
+                setStatus("loading");
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Retry 3D preview
+            </button>
+          )}
+          <span className="sr-only" role="status">
+            {status === "loading" ? "Interactive helmet view is loading; the static preview remains visible." :
+              status === "failed" ? "Interactive helmet view failed; the static preview remains visible." : ""}
+          </span>
+        </div>
         <div className="helmet-track" ref={track}>{children}</div>
       </div>
       {collection}

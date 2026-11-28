@@ -17,12 +17,18 @@ export function HelmetScene({
   onReady: (invalidate: () => void) => () => void;
 }) {
   const root = useRef<Group>(null);
+  const readyFrame = useRef<number | null>(null);
+  const readyCleanup = useRef<(() => void) | null>(null);
   const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     invalidate();
-    return onReady(invalidate);
-  }, [invalidate, onReady]);
+    return () => {
+      if (readyFrame.current !== null) window.cancelAnimationFrame(readyFrame.current);
+      readyCleanup.current?.();
+      readyCleanup.current = null;
+    };
+  }, [invalidate]);
 
   useFrame(({ camera, size }) => {
     const pose = controller.current.pose;
@@ -39,6 +45,16 @@ export function HelmetScene({
       root.current.position.set(pose.modelX * lateralFit, pose.modelY, 0);
     }
   }, -2);
+
+  useFrame(() => {
+    if (readyFrame.current !== null || readyCleanup.current) return;
+    // The callback runs after this frame has been drawn, avoiding a poster
+    // handoff that reveals a cleared canvas before its first rendered image.
+    readyFrame.current = window.requestAnimationFrame(() => {
+      readyFrame.current = null;
+      readyCleanup.current = onReady(invalidate);
+    });
+  }, -3);
 
   return (
     <>

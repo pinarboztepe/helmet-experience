@@ -32,12 +32,7 @@ export function HeroSection() {
           <span className="hero-title-line"><span className="hero-title-word">Beyond</span></span>{" "}
           <span className="hero-title-line"><span className="hero-title-word">Protection<span className="hero-period">.</span></span></span>
         </h1>
-        <div className="model-stage">
-          <div className="model-placeholder">
-            <div className="model-reticle" aria-hidden="true" />
-            <span className="editorial-label">3D helmet placeholder</span>
-          </div>
-        </div>
+        <div className="model-stage" aria-hidden="true" />
         <div className="hero-footer">
           <p className="hero-subtitle" data-hero-detail>
             Engineered for the road.<br /> Designed for the rider.

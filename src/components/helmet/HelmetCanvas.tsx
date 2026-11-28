@@ -90,12 +90,16 @@ export default function HelmetCanvas({ url, controller, onReady, onFailure, show
 
     // Wait for the viewport to paint before allocating a WebGL context.
     const frame = window.requestAnimationFrame(() => void mount(element, viewport));
-    element.addEventListener("webglcontextlost", onFailure);
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      onFailure();
+    };
+    element.addEventListener("webglcontextlost", handleContextLost);
 
     return () => {
       active = false;
       window.cancelAnimationFrame(frame);
-      element.removeEventListener("webglcontextlost", onFailure);
+      element.removeEventListener("webglcontextlost", handleContextLost);
       observer?.disconnect();
       root?.unmount();
     };

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { assembledPose, matteBlack, type HelmetController } from "@/components/helmet/helmet-config";
 import styles from "./ProductExperience.module.css";
 import { useProductCanvasAllowed } from "./HelmetExperience";
@@ -9,15 +10,46 @@ import { useProductCanvasAllowed } from "./HelmetExperience";
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
 const finishes = [
-  { name: "Obsidian Black", color: matteBlack },
-  { name: "Arctic White", color: "#e8e5df" },
-  { name: "Crimson Red", color: "#a51229" },
-  { name: "Titanium Grey", color: "#747984" },
+  { name: "Obsidian Black", color: matteBlack, image: "obsidian-black" },
+  { name: "Arctic White", color: "#e8e5df", image: "arctic-white" },
+  { name: "Crimson Red", color: "#a51229", image: "crimson-red" },
+  { name: "Titanium Grey", color: "#747984", image: "titanium-grey" },
 ] as const;
 
 const sizes = ["XS", "S", "M", "L", "XL"] as const;
 const initialAngle = -0.84;
 const preferenceKey = "vanta-product-preferences";
+const preferenceEvent = "vanta-product-preferences-change";
+
+function subscribePreferences(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(preferenceEvent, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(preferenceEvent, callback);
+  };
+}
+
+function getPreferenceSnapshot() {
+  try {
+    return window.localStorage.getItem(preferenceKey) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function getPreferenceServerSnapshot() {
+  return "";
+}
+
+function savePreference(finish: string, size: string) {
+  try {
+    window.localStorage.setItem(preferenceKey, JSON.stringify({ finish, size }));
+    window.dispatchEvent(new Event(preferenceEvent));
+  } catch {
+    // Keep the configurator usable when storage is disabled or full.
+  }
+}
 
 export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   const groupId = useId();
@@ -27,48 +59,28 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
     invalidate: null,
   });
   const drag = useRef<{ id: number; x: number } | null>(null);
-  const [finish, setFinish] = useState<(typeof finishes)[number]>(finishes[0]);
-  const [size, setSize] = useState<(typeof sizes)[number]>("M");
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const preferenceText = useSyncExternalStore(subscribePreferences, getPreferenceSnapshot, getPreferenceServerSnapshot);
+  const [localFinish, setLocalFinish] = useState<string | null>(null);
+  const [localSize, setLocalSize] = useState<(typeof sizes)[number] | null>(null);
+  let saved: { finish?: string; size?: string } = {};
+  try {
+    saved = preferenceText ? JSON.parse(preferenceText) as { finish?: string; size?: string } : {};
+  } catch {
+    saved = {};
+  }
+  const finish = finishes.find((option) => option.name === (localFinish ?? saved.finish)) ?? finishes[0];
+  const size = sizes.find((option) => option === (localSize ?? saved.size)) ?? "M";
   const [inView, setInView] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const allowed = useProductCanvasAllowed();
   const active = allowed && inView && status !== "failed" && Boolean(modelUrl);
   const ready = active && status === "ready";
-  const unavailable = !modelUrl || status === "failed";
 
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        const stored = window.localStorage.getItem(preferenceKey);
-        if (stored) {
-          const preference = JSON.parse(stored) as { finish?: string; size?: string };
-          const savedFinish = finishes.find((option) => option.name === preference.finish);
-          const savedSize = sizes.find((option) => option === preference.size);
-          if (savedFinish) {
-            setFinish(savedFinish);
-            controller.current.shellColor = savedFinish.color;
-          }
-          if (savedSize) setSize(savedSize);
-        }
-      } catch {
-        // Storage may be unavailable in a private browsing session.
-      } finally {
-        setPreferencesLoaded(true);
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    if (!preferencesLoaded) return;
-    try {
-      window.localStorage.setItem(preferenceKey, JSON.stringify({ finish: finish.name, size }));
-    } catch {
-      // Keep the configurator usable when storage is disabled or full.
-    }
-  }, [finish, preferencesLoaded, size]);
+  useLayoutEffect(() => {
+    controller.current.shellColor = finish.color;
+    controller.current.invalidate?.();
+  }, [finish]);
 
   useEffect(() => {
     const element = preview.current;
@@ -123,6 +135,18 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
           }}
           onLostPointerCapture={() => { drag.current = null; }}
         >
+          <Image
+            className={styles.poster}
+            src={`/images/helmet-${finish.image}.webp`}
+            alt=""
+            fill
+            sizes="(max-width: 48rem) 100vw, (max-width: 90rem) 58vw, 64rem"
+            unoptimized
+            loading="eager"
+          />
+          <span className="sr-only" role="status">
+            {ready ? "Interactive product preview ready." : active ? "Interactive product preview is loading; the static preview remains visible." : status === "failed" ? "Interactive product preview failed; the static preview remains visible." : "Static product preview displayed."}
+          </span>
           {active && modelUrl && (
             <HelmetCanvas
               key={attempt}
@@ -132,11 +156,6 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
               onFailure={onFailure}
               showCallouts={false}
             />
-          )}
-          {!ready && (
-            <p className={`${styles.previewStatus} editorial-label`} role="status">
-              {unavailable ? "3D preview unavailable" : active ? "Preparing studio view" : "360° product view"}
-            </p>
           )}
           {status === "failed" && modelUrl && (
             <button
@@ -172,9 +191,10 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
                   value={option.name}
                   checked={finish === option}
                   onChange={() => {
-                    setFinish(option);
+                    setLocalFinish(option.name);
                     controller.current.shellColor = option.color;
                     controller.current.invalidate?.();
+                    savePreference(option.name, size);
                   }}
                 />
                 <span className={styles.swatch} style={{ backgroundColor: option.color }} />
@@ -194,7 +214,10 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
                   name={`${groupId}-size`}
                   value={option}
                   checked={size === option}
-                  onChange={() => setSize(option)}
+                  onChange={() => {
+                    setLocalSize(option);
+                    savePreference(finish.name, option);
+                  }}
                 />
                 <span>{option}</span>
               </label>
