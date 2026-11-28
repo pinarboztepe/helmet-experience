@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/layout/Navbar";
@@ -21,6 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={spaceGrotesk.className}>
       <body>
+        <Script id="vanta-scroll-restoration" strategy="beforeInteractive">
+          {`if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; if (!location.hash) window.scrollTo(0, 0);`}
+        </Script>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <SmoothScrollProvider>
           <Navbar />

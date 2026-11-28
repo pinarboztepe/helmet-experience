@@ -52,16 +52,7 @@ export function HelmetLighting() {
       />
       <directionalLight color="#e7edf8" position={[4, 1, 4]} intensity={1.25} />
       <directionalLight color="#dce5ff" position={[-2, 3, -4]} intensity={0.8} />
-      <directionalLight color="#e63946" position={[4, 2.5, -3]} intensity={2.2} />
-      <spotLight
-        color="#e63946"
-        position={[3.5, 1.8, -3.2]}
-        intensity={72}
-        distance={9}
-        angle={0.88}
-        penumbra={0.9}
-        decay={2}
-      />
+      <directionalLight color="#e63946" position={[3, 1, -4]} intensity={1.1} />
       <directionalLight color="#f0d5d4" position={[-4, 0.5, -2]} intensity={0.55} />
       <directionalLight color="#e7e2dc" position={[2, -2, 4]} intensity={1.05} />
     </>

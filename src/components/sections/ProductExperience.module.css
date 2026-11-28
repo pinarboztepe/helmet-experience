@@ -3,7 +3,8 @@
   background: #eae9e5;
   color-scheme: light;
   color: var(--product-ink);
-  padding: clamp(2.5rem, 5vw, 5rem) var(--page-gutter);
+  padding-block: clamp(1.5rem, 3.4svh, 2.75rem);
+  padding-inline: var(--page-gutter);
 }
 
 .collectionIntro,
@@ -17,24 +18,25 @@
 }
 
 .collectionIntro h2 {
-  margin-block: 0.65rem 0.9rem;
-  font-size: clamp(3rem, 8vw, 8rem);
+  margin-block: 0.35rem 0.45rem;
+  font-size: clamp(3rem, 6vw, 6.5rem);
   font-weight: 700;
   letter-spacing: -0.085em;
   line-height: 0.92;
 }
 
 .collectionIntro > p:last-child {
-  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  margin: 0;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
 }
 
 .configurator {
   display: grid;
   grid-template-columns: minmax(0, 1.42fr) minmax(17rem, 0.88fr);
   gap: clamp(1.5rem, 4vw, 4.5rem);
-  margin-top: clamp(1.75rem, 3vw, 3rem);
+  margin-top: clamp(1rem, 1.6vw, 1.5rem);
   border-top: 1px solid #b7b4ae;
-  padding-top: 1.5rem;
+  padding-top: 1rem;
 }
 
 .preview {
@@ -42,7 +44,7 @@
   display: grid;
   place-items: center;
   isolation: isolate;
-  height: clamp(23rem, 39vw, 36rem);
+  height: clamp(26rem, 58svh, 34rem);
   overflow: hidden;
   background: #d9d7d1;
   touch-action: pan-y;
@@ -247,6 +249,14 @@
   .configurator,
   .footer {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .collection {
+    padding-block: 2rem;
+  }
+
+  .collectionIntro h2 {
+    font-size: clamp(3rem, 6vw, 4.5rem);
   }
 
   .preview {

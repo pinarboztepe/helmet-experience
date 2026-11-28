@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { helmetAsset, helmetPartDefinitions } from "@/components/helmet/helmet-config";
 import { HelmetExperience } from "@/components/sections/HelmetExperience";
 import { HeroSection } from "@/components/sections/HeroSection";
+import { BackToTop } from "@/components/layout/BackToTop";
 import styles from "@/components/sections/ProductExperience.module.css";
 import { ProductConfigurator } from "@/components/sections/ProductConfigurator";
 
@@ -78,6 +79,7 @@ export default async function Home() {
           </p>
         )}
       </footer>
+      <BackToTop />
     </>
   );
 }

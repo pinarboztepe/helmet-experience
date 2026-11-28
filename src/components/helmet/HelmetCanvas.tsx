@@ -2,12 +2,12 @@
 
 import { createRoot, extend } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useRef, type ReactNode } from "react";
-import { CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, SpotLight } from "three";
+import { CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { HelmetCallouts } from "./HelmetCallouts";
 import { HelmetScene } from "./HelmetScene";
 import { assembledPose, type HelmetController } from "./helmet-config";
 
-extend({ CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, SpotLight });
+extend({ CubeCamera, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry });
 
 type CanvasProps = {
   url: string;

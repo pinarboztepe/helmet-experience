@@ -40,6 +40,9 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
     const matteShell = new MeshPhysicalMaterial().copy(sourceShell as MeshPhysicalMaterial);
     matteShell.name = "VANTA Matte Shell";
     matteShell.color.set(matteBlack);
+    // The authored base-colour map is the source of the racing stripes. Keep the
+    // other PBR maps on this clone so surface and finish detail remain intact.
+    matteShell.map = null;
     matteShell.roughness = 0.62;
     matteShell.metalness = 0.04;
     matteShell.clearcoat = 0.08;
