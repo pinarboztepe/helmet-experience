@@ -190,6 +190,37 @@
   font-weight: 400;
 }
 
+.details {
+  max-width: 36ch;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.details h4 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.details p {
+  margin-top: 0.45rem;
+}
+
+.details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.details dt {
+  font-weight: 700;
+}
+
+.details p,
+.details dd {
+  color: #57534e;
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;

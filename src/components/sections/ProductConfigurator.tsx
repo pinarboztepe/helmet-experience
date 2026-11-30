@@ -224,6 +224,18 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             ))}
           </div>
         </fieldset>
+        <section className={styles.details} aria-labelledby={`${groupId}-details`}>
+          <h4 id={`${groupId}-details`}>Product Details &amp; Specifications</h4>
+          <p>VANTA / 01 is a full-face concept helmet with a sculpted outer shell.</p>
+          <dl>
+            <dt>Visor</dt>
+            <dd>Hinged smoked visor</dd>
+            <dt>Liner</dt>
+            <dd>Interior liner</dd>
+            <dt>Strap</dt>
+            <dd>Chin strap with buckle</dd>
+          </dl>
+        </section>
       </div>
     </div>
   );
