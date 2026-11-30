@@ -50,6 +50,14 @@ export function HelmetScene({
         if (width <= 384 && height <= 720 && aspect <= 2 / 3) {
           scale *= 0.94 - 0.12 * pose.separation;
           y -= 0.23 + 0.13 * pose.separation;
+        } else if (width >= 752 && width <= 1056 && aspect >= 3 / 5 && aspect <= 4 / 5) {
+          scale *= 0.9 - 0.06 * pose.separation;
+          y -= (height >= 1200 ? 0.12 : 0.26) * (1 - pose.separation);
+        } else if (width >= 1024 && width <= 1376 && height >= 672 && aspect >= 5 / 4 && aspect <= 19 / 12) {
+          scale *= 0.82;
+          x *= 0.75 + 0.25 * pose.separation;
+          x += 0.22 * pose.separation;
+          y -= 0.03 + 0.24 * pose.separation;
         }
 
         if (isNarrowPortrait(width, height)) {
