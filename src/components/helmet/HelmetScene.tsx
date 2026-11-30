@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { HelmetLighting } from "./HelmetLighting";
 import { HelmetModel } from "./HelmetModel";
-import { type HelmetController } from "./helmet-config";
+import { isNarrowPortrait, type HelmetController } from "./helmet-config";
 
 export function HelmetScene({
   url,
@@ -37,12 +37,33 @@ export function HelmetScene({
     camera.updateMatrixWorld();
 
     if (root.current) {
-      const aspect = size.width / Math.max(1, size.height);
+      const { width, height } = size;
+      const aspect = width / Math.max(1, height);
       const portraitFit = Math.min(1, aspect * (1.12 + 0.10 * pose.separation));
       const lateralFit = Math.min(1, Math.max(0, (aspect - 0.75) * 2));
-      root.current.scale.setScalar(portraitFit);
+      let scale = portraitFit;
+      let x = pose.modelX * lateralFit;
+      let y = pose.modelY;
+
+      // The product configurator has its own viewport and no story copy.
+      if (overlay.current) {
+        if (width <= 384 && height <= 720 && aspect <= 2 / 3) {
+          scale *= 0.94 - 0.12 * pose.separation;
+          y -= 0.23 + 0.13 * pose.separation;
+        }
+
+        if (isNarrowPortrait(width, height)) {
+          const spread = pose.separation;
+          const transition = 4 * spread * (1 - spread);
+          scale *= 1 - 0.065 * spread - 0.06 * transition;
+          x -= 0.1 * transition;
+          y -= 0.14 * spread + 0.12 * transition;
+        }
+      }
+
+      root.current.scale.setScalar(scale);
       root.current.rotation.y = pose.rotationY;
-      root.current.position.set(pose.modelX * lateralFit, pose.modelY, 0);
+      root.current.position.set(x, y, 0);
     }
   }, -2);
 

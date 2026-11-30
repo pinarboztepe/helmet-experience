@@ -67,7 +67,6 @@ export default async function Home() {
           <a href="#engineering">Technology</a>
           <a href="#collection">Collection</a>
           <a href="#reveal">About</a>
-          <a href="#top">Back to top ↑</a>
         </nav>
         <p>VANTA is a concept project.</p>
         {modelUrl && (

@@ -88,3 +88,20 @@
     margin-block: 0.52rem 0.48rem;
   }
 }
+
+@media (max-width: 384px) and (max-height: 720px) and (max-aspect-ratio: 2/3) {
+  .helmet-experience[data-model-available="true"] #engineering .chapter-copy h2 {
+    font-size: clamp(1.5rem, 6.8vw, 1.625rem);
+  }
+
+  .helmet-experience[data-model-available="true"] .helmet-poster {
+    top: 58%;
+    scale: 0.94;
+  }
+}
+
+@media (max-width: 44rem) and (max-aspect-ratio: 2/3) and (prefers-reduced-motion: no-preference) {
+  .helmet-experience[data-model-available="true"] :is(#anatomy, #engineering) .chapter-copy {
+    top: 5svh;
+  }
+}

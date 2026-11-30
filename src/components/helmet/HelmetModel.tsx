@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { Box3, Group, MathUtils, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { useFrame } from "@react-three/fiber";
-import { helmetPartDefinitions, helmetParts, matteBlack, visorHinge, type HelmetController } from "./helmet-config";
+import { helmetPartDefinitions, helmetParts, isNarrowPortrait, matteBlack, visorHinge, type HelmetController } from "./helmet-config";
 
 type HelmetModelProps = {
   url: string;
@@ -164,7 +164,9 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
     }
 
     const { width, height } = size;
-    const mobile = width < 700;
+    const narrowPortrait = isNarrowPortrait(width, height);
+    const mobile = width < 700 || narrowPortrait;
+    const copySafeBottom = Math.max(168, height * 0.25);
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
     let index = 0;
@@ -182,7 +184,9 @@ export function HelmetModel({ url, controller, overlay }: HelmetModelProps) {
         : side === "right"
           ? MathUtils.clamp(pointX + 130, width * 0.70, width - inset - 95)
           : MathUtils.clamp(pointX - 130, inset + 95, width * 0.31);
-      const labelY = (mobile ? (callout.mobileHeight ?? callout.height) : callout.height) * height;
+      const labelY = narrowPortrait
+        ? MathUtils.clamp(pointY + callout.mobileOffsetY, copySafeBottom, height * 0.86)
+        : (mobile ? (callout.mobileHeight ?? callout.height) : callout.height) * height;
       const lineY = labelY + 8;
       const elbow = side === "right"
         ? Math.min(labelX - 12, pointX + 30)
