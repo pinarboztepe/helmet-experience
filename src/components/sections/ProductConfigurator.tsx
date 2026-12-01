@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { assembledPose, matteBlack, type HelmetController } from "@/components/helmet/helmet-config";
 import styles from "./ProductExperience.module.css";
 import { useProductCanvasAllowed } from "./HelmetExperience";
@@ -27,6 +27,53 @@ const referenceCircumferences = {
 const initialAngle = -0.84;
 const preferenceKey = "vanta-product-preferences";
 const preferenceEvent = "vanta-product-preferences-change";
+const bagKey = "vanta-shopping-bag";
+
+type BagLine = {
+  finishId: (typeof finishes)[number]["image"];
+  size: (typeof sizes)[number];
+  quantity: number;
+};
+
+function bagLineKey({ finishId, size }: BagLine) {
+  return `${finishId}/${size}`;
+}
+
+function getBagSnapshot() {
+  try {
+    return window.localStorage.getItem(bagKey) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function readBag(snapshot: string): BagLine[] {
+  try {
+    const stored: unknown = JSON.parse(snapshot || "[]");
+    if (!Array.isArray(stored)) return [];
+
+    const lines = new Map<string, BagLine>();
+    for (const entry of stored) {
+      if (!entry || typeof entry !== "object") continue;
+      const finish = finishes.find(({ image }) => image === entry.finishId);
+      const size = sizes.find((option) => option === entry.size);
+      if (!finish || !size || !Number.isSafeInteger(entry.quantity) || entry.quantity < 1) continue;
+
+      const line: BagLine = { finishId: finish.image, size, quantity: entry.quantity };
+      const key = bagLineKey(line);
+      const quantity = (lines.get(key)?.quantity ?? 0) + line.quantity;
+      if (Number.isSafeInteger(quantity)) lines.set(key, { ...line, quantity });
+    }
+    return [...lines.values()];
+  } catch {
+    return [];
+  }
+}
+
+function subscribeBag(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
 
 function subscribePreferences(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -45,7 +92,7 @@ function getPreferenceSnapshot() {
   }
 }
 
-function getPreferenceServerSnapshot() {
+function getEmptySnapshot() {
   return "";
 }
 
@@ -63,12 +110,21 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   const preview = useRef<HTMLDivElement>(null);
   const sizeGuide = useRef<HTMLDialogElement>(null);
   const sizeGuideTrigger = useRef<HTMLButtonElement>(null);
+  const bagDialog = useRef<HTMLDialogElement>(null);
+  const bagTrigger = useRef<HTMLButtonElement>(null);
+  const bagClose = useRef<HTMLButtonElement>(null);
   const controller = useRef<HelmetController["current"]>({
     pose: { ...assembledPose, rotationY: initialAngle, cameraZ: 4.35, modelX: 0, modelY: 0 },
     invalidate: null,
   });
   const drag = useRef<{ id: number; x: number } | null>(null);
-  const preferenceText = useSyncExternalStore(subscribePreferences, getPreferenceSnapshot, getPreferenceServerSnapshot);
+  const preferenceText = useSyncExternalStore(subscribePreferences, getPreferenceSnapshot, getEmptySnapshot);
+  const bagSnapshot = useSyncExternalStore(subscribeBag, getBagSnapshot, getEmptySnapshot);
+  const savedBag = useMemo(() => readBag(bagSnapshot), [bagSnapshot]);
+  const [localBag, setLocalBag] = useState<BagLine[] | null>(null);
+  const [bagFeedback, setBagFeedback] = useState("");
+  const bag = localBag ?? savedBag;
+  const bagQuantity = bag.reduce((total, line) => total + BigInt(line.quantity), BigInt(0));
   const [localFinish, setLocalFinish] = useState<string | null>(null);
   const [localSize, setLocalSize] = useState<(typeof sizes)[number] | null>(null);
   let saved: { finish?: string; size?: string } = {};
@@ -122,6 +178,36 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
     const scene = controller.current;
     scene.pose.rotationY = (scene.pose.rotationY + angle) % (Math.PI * 2);
     scene.invalidate?.();
+  }
+
+  function updateBag(lines: BagLine[]) {
+    setLocalBag(lines);
+    try {
+      window.localStorage.setItem(bagKey, JSON.stringify(lines));
+    } catch {
+      // Keep the current bag in memory when storage is unavailable.
+    }
+  }
+
+  function changeQuantity(line: BagLine, change: number) {
+    const quantity = line.quantity + change;
+    if (quantity < 1 || !Number.isSafeInteger(quantity)) return;
+    updateBag(bag.map((item) => item === line ? { ...item, quantity } : item));
+  }
+
+  function addToBag() {
+    const selected: BagLine = { finishId: finish.image, size, quantity: 1 };
+    const existing = bag.find((line) => bagLineKey(line) === bagLineKey(selected));
+    if (existing) {
+      if (existing.quantity === Number.MAX_SAFE_INTEGER) {
+        setBagFeedback("This configuration has reached the maximum quantity.");
+        return;
+      }
+      changeQuantity(existing, 1);
+    } else {
+      updateBag([...bag, selected]);
+    }
+    setBagFeedback(`Added ${finish.name}, size ${size}. ${bagQuantity + BigInt(1)} in bag.`);
   }
 
   return (
@@ -281,6 +367,87 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
               // Close is the only tab stop in this dialog.
               if (event.key === "Tab") event.preventDefault();
             }}
+          >
+            Close
+          </button>
+        </dialog>
+        <div className={styles.bagActions}>
+          <button type="button" onClick={addToBag}>Add to bag</button>
+          <button
+            ref={bagTrigger}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setBagFeedback("");
+              bagDialog.current?.showModal();
+            }}
+          >
+            View bag ({bagQuantity.toString()})
+          </button>
+        </div>
+        <p className={styles.bagFeedback} role="status">{bagFeedback}</p>
+        <dialog
+          ref={bagDialog}
+          className={styles.sizeGuideDialog}
+          data-lenis-prevent
+          aria-labelledby={`${groupId}-bag-title`}
+          onClose={() => bagTrigger.current?.focus({ preventScroll: true })}
+        >
+          <h4 id={`${groupId}-bag-title`}>Shopping bag</h4>
+          {bag.length ? (
+            <ul className={styles.bagLines}>
+              {bag.map((line) => {
+                const finishName = finishes.find(({ image }) => image === line.finishId)?.name;
+                const variant = `${finishName}, size ${line.size}`;
+                return (
+                  <li key={bagLineKey(line)}>
+                    <strong>VANTA / 01</strong>
+                    <p>{variant}</p>
+                    <div className={styles.bagLineControls}>
+                      <button
+                        type="button"
+                        aria-label={`Decrease quantity for ${variant}`}
+                        disabled={line.quantity === 1}
+                        onClick={(event) => {
+                          if (line.quantity === 2) {
+                            event.currentTarget.parentElement?.querySelector<HTMLButtonElement>("[data-increase]")?.focus();
+                          }
+                          changeQuantity(line, -1);
+                        }}
+                      >−</button>
+                      <span role="status">Qty {line.quantity}</span>
+                      <button
+                        type="button"
+                        data-increase
+                        aria-label={`Increase quantity for ${variant}`}
+                        disabled={line.quantity === Number.MAX_SAFE_INTEGER}
+                        onClick={() => changeQuantity(line, 1)}
+                      >+</button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${variant}`}
+                        onClick={(event) => {
+                          const row = event.currentTarget.closest("li");
+                          const nextRow = row?.nextElementSibling ?? row?.previousElementSibling;
+                          const nextRemove = nextRow?.querySelector<HTMLButtonElement>("[data-remove]");
+                          (nextRemove ?? bagClose.current)?.focus();
+                          updateBag(bag.filter((item) => item !== line));
+                        }}
+                        data-remove
+                      >Remove</button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p role="status">Your bag is empty.</p>}
+          <p>Concept demo with no checkout.</p>
+          <button
+            ref={bagClose}
+            className={styles.sizeGuideClose}
+            type="button"
+            autoFocus
+            onClick={() => bagDialog.current?.close()}
           >
             Close
           </button>
