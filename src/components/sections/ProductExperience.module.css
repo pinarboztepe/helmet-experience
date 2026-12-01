@@ -287,6 +287,12 @@
   cursor: pointer;
 }
 
+/* Safari can match :focus-visible on the bag's pointer-driven focus transfers. */
+.bagActions button[data-bag-pointer-focus]:focus-visible,
+.sizeGuideClose[data-bag-pointer-focus]:focus-visible {
+  outline: none;
+}
+
 .bagActions button:first-child {
   border-color: #171717;
   background: #171717;

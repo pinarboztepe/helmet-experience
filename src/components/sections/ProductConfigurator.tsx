@@ -341,8 +341,11 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             ref={bagTrigger}
             type="button"
             aria-haspopup="dialog"
-            onClick={() => {
+            onBlur={(event) => event.currentTarget.removeAttribute("data-bag-pointer-focus")}
+            onKeyDown={(event) => event.currentTarget.removeAttribute("data-bag-pointer-focus")}
+            onClick={(event) => {
               setBagFeedback("");
+              bagClose.current?.toggleAttribute("data-bag-pointer-focus", event.detail > 0);
               bagDialog.current?.showModal();
             }}
           >
@@ -356,6 +359,7 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
           data-lenis-prevent
           aria-labelledby={`${groupId}-bag-title`}
           onClose={() => bagTrigger.current?.focus({ preventScroll: true })}
+          onKeyDownCapture={() => bagClose.current?.removeAttribute("data-bag-pointer-focus")}
         >
           <h4 id={`${groupId}-bag-title`}>Shopping bag</h4>
           {bag.length ? (
@@ -411,7 +415,10 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             className={styles.sizeGuideClose}
             type="button"
             autoFocus
-            onClick={() => bagDialog.current?.close()}
+            onClick={(event) => {
+              bagTrigger.current?.toggleAttribute("data-bag-pointer-focus", event.detail > 0);
+              bagDialog.current?.close();
+            }}
           >
             Close
           </button>
