@@ -65,16 +65,20 @@ export default async function Home() {
         </HelmetExperience>
       </main>
       <footer className={styles.footer}>
-        <a href="#top" className="wordmark" aria-label="VANTA home">VANTA<span>.</span></a>
-        <nav aria-label="Footer">
+        <div className={styles.footerBrand}>
+          <a href="#top" className="wordmark" aria-label="VANTA home">VANTA<span>.</span></a>
+          <p>VANTA is a concept project.</p>
+        </div>
+        <nav className={styles.footerLinks} aria-label="Experience chapters">
           <a href="#engineering">Technology</a>
           <a href="#collection">Collection</a>
           <a href="#reveal">About</a>
+        </nav>
+        <nav className={styles.footerLinks} aria-label="Site information">
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Use</Link>
           <Link href="/credits">Credits</Link>
         </nav>
-        <p>VANTA is a concept project.</p>
         {modelUrl && (
           <p className={styles.credit}>
             Motorcycle Helmet by <a href="https://vinish.dev/free-3d-models/">vinish.dev</a>
