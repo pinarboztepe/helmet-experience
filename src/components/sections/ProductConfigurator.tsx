@@ -3,20 +3,23 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { assembledPose, matteBlack, type HelmetController } from "@/components/helmet/helmet-config";
+import { assembledPose, type HelmetController } from "@/components/helmet/helmet-config";
 import styles from "./ProductExperience.module.css";
 import { useProductCanvasAllowed } from "./HelmetExperience";
+import {
+  addBagVariant,
+  bagLineKey,
+  changeBagQuantity,
+  countBagItems,
+  finishes,
+  readBag,
+  removeBagLine,
+  sizes,
+  type BagLine,
+} from "./shopping-bag";
 
 const HelmetCanvas = dynamic(() => import("@/components/helmet/HelmetCanvas"), { ssr: false });
 
-const finishes = [
-  { name: "Obsidian Black", color: matteBlack, image: "obsidian-black" },
-  { name: "Arctic White", color: "#e8e5df", image: "arctic-white" },
-  { name: "Crimson Red", color: "#a51229", image: "crimson-red" },
-  { name: "Titanium Grey", color: "#747984", image: "titanium-grey" },
-] as const;
-
-const sizes = ["XS", "S", "M", "L", "XL"] as const;
 const referenceCircumferences = {
   XS: "53–54",
   S: "55–56",
@@ -29,44 +32,11 @@ const preferenceKey = "vanta-product-preferences";
 const preferenceEvent = "vanta-product-preferences-change";
 const bagKey = "vanta-shopping-bag";
 
-type BagLine = {
-  finishId: (typeof finishes)[number]["image"];
-  size: (typeof sizes)[number];
-  quantity: number;
-};
-
-function bagLineKey({ finishId, size }: BagLine) {
-  return `${finishId}/${size}`;
-}
-
 function getBagSnapshot() {
   try {
     return window.localStorage.getItem(bagKey) ?? "";
   } catch {
     return "";
-  }
-}
-
-function readBag(snapshot: string): BagLine[] {
-  try {
-    const stored: unknown = JSON.parse(snapshot || "[]");
-    if (!Array.isArray(stored)) return [];
-
-    const lines = new Map<string, BagLine>();
-    for (const entry of stored) {
-      if (!entry || typeof entry !== "object") continue;
-      const finish = finishes.find(({ image }) => image === entry.finishId);
-      const size = sizes.find((option) => option === entry.size);
-      if (!finish || !size || !Number.isSafeInteger(entry.quantity) || entry.quantity < 1) continue;
-
-      const line: BagLine = { finishId: finish.image, size, quantity: entry.quantity };
-      const key = bagLineKey(line);
-      const quantity = (lines.get(key)?.quantity ?? 0) + line.quantity;
-      if (Number.isSafeInteger(quantity)) lines.set(key, { ...line, quantity });
-    }
-    return [...lines.values()];
-  } catch {
-    return [];
   }
 }
 
@@ -124,7 +94,7 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   const [localBag, setLocalBag] = useState<BagLine[] | null>(null);
   const [bagFeedback, setBagFeedback] = useState("");
   const bag = localBag ?? savedBag;
-  const bagQuantity = bag.reduce((total, line) => total + BigInt(line.quantity), BigInt(0));
+  const bagQuantity = countBagItems(bag);
   const [localFinish, setLocalFinish] = useState<string | null>(null);
   const [localSize, setLocalSize] = useState<(typeof sizes)[number] | null>(null);
   let saved: { finish?: string; size?: string } = {};
@@ -190,23 +160,17 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   }
 
   function changeQuantity(line: BagLine, change: number) {
-    const quantity = line.quantity + change;
-    if (quantity < 1 || !Number.isSafeInteger(quantity)) return;
-    updateBag(bag.map((item) => item === line ? { ...item, quantity } : item));
+    const lines = changeBagQuantity(bag, line, change);
+    if (lines !== bag) updateBag(lines);
   }
 
   function addToBag() {
-    const selected: BagLine = { finishId: finish.image, size, quantity: 1 };
-    const existing = bag.find((line) => bagLineKey(line) === bagLineKey(selected));
-    if (existing) {
-      if (existing.quantity === Number.MAX_SAFE_INTEGER) {
-        setBagFeedback("This configuration has reached the maximum quantity.");
-        return;
-      }
-      changeQuantity(existing, 1);
-    } else {
-      updateBag([...bag, selected]);
+    const lines = addBagVariant(bag, { finishId: finish.image, size });
+    if (lines === bag) {
+      setBagFeedback("This configuration has reached the maximum quantity.");
+      return;
     }
+    updateBag(lines);
     setBagFeedback(`Added ${finish.name}, size ${size}. ${bagQuantity + BigInt(1)} in bag.`);
   }
 
@@ -431,7 +395,7 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
                           const nextRow = row?.nextElementSibling ?? row?.previousElementSibling;
                           const nextRemove = nextRow?.querySelector<HTMLButtonElement>("[data-remove]");
                           (nextRemove ?? bagClose.current)?.focus();
-                          updateBag(bag.filter((item) => item !== line));
+                          updateBag(removeBagLine(bag, line));
                         }}
                         data-remove
                       >Remove</button>

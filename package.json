@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "out_dir=$(mktemp -d) && trap 'rm -rf \"$out_dir\"' EXIT && tsc --module node16 --target es2020 --strict --skipLibCheck --outDir \"$out_dir\" src/components/sections/shopping-bag.test.ts && node --test \"$out_dir/sections/shopping-bag.test.js\""
   },
   "dependencies": {
     "@gsap/react": "2.1.2",
