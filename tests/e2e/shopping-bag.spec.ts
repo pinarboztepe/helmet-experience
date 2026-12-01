@@ -42,7 +42,34 @@ test("combines matching bag items and restores the line after reload", async ({ 
   await expectCrimsonXLInBag();
 });
 
-test("Escape closes the keyboard-opened bag and returns focus to View bag", async ({ page }) => {
+test("keyboard focus wraps between the enabled controls in a populated bag", async ({ page }) => {
+  const collection = await openCollection(page);
+  await collection.getByRole("button", { name: "Add to bag", exact: true }).click();
+  const viewBag = collection.getByRole("button", { name: "View bag (1)", exact: true });
+  await viewBag.focus();
+  await page.keyboard.press("Enter");
+
+  const bag = collection.getByRole("dialog", { name: "Shopping bag" });
+  const close = bag.getByRole("button", { name: "Close", exact: true });
+  const increase = bag.getByRole("button", { name: "Increase quantity for Obsidian Black, size M" });
+  await expect(close).toBeFocused();
+  await expect(bag.getByRole("button", { name: "Decrease quantity for Obsidian Black, size M" })).toBeDisabled();
+  await page.keyboard.press("Tab");
+  await expect(increase).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  const remove = bag.getByRole("button", { name: "Remove Obsidian Black, size M" });
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(bag.getByText("Your bag is empty.")).toBeVisible();
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+});
+
+test("empty bag keeps focus on Close until Escape returns it to View bag", async ({ page }) => {
   const collection = await openCollection(page);
   const viewBag = collection.getByRole("button", { name: "View bag (0)", exact: true });
   const bag = collection.getByRole("dialog", { name: "Shopping bag" });
@@ -51,6 +78,12 @@ test("Escape closes the keyboard-opened bag and returns focus to View bag", asyn
   await expect(viewBag).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(bag).toBeVisible();
+  const close = bag.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(bag).toBeHidden();

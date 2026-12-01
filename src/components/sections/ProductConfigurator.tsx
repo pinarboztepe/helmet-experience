@@ -359,7 +359,21 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
           data-lenis-prevent
           aria-labelledby={`${groupId}-bag-title`}
           onClose={() => bagTrigger.current?.focus({ preventScroll: true })}
-          onKeyDownCapture={() => bagClose.current?.removeAttribute("data-bag-pointer-focus")}
+          onKeyDownCapture={(event) => {
+            bagClose.current?.removeAttribute("data-bag-pointer-focus");
+            if (event.key !== "Tab") return;
+
+            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled"))
+              .filter((button) => button.tabIndex >= 0);
+            const first = buttons[0];
+            const last = buttons[buttons.length - 1];
+            const boundary = event.shiftKey ? first : last;
+            const destination = event.shiftKey ? last : first;
+            if (destination && event.target === boundary) {
+              event.preventDefault();
+              destination.focus();
+            }
+          }}
         >
           <h4 id={`${groupId}-bag-title`}>Shopping bag</h4>
           {bag.length ? (
