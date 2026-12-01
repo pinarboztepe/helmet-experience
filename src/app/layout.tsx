@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { Navbar } from "@/components/layout/Navbar";
 import { SmoothScrollProvider } from "@/components/layout/SmoothScrollProvider";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -27,7 +26,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </Script>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <SmoothScrollProvider>
-          <Navbar />
           {children}
         </SmoothScrollProvider>
       </body>

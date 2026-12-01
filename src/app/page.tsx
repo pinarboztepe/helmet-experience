@@ -1,9 +1,11 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import Link from "next/link";
 import { helmetAsset, helmetPartDefinitions } from "@/components/helmet/helmet-config";
 import { HelmetExperience } from "@/components/sections/HelmetExperience";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { BackToTop } from "@/components/layout/BackToTop";
+import { Navbar } from "@/components/layout/Navbar";
 import styles from "@/components/sections/ProductExperience.module.css";
 import { ProductConfigurator } from "@/components/sections/ProductConfigurator";
 
@@ -34,6 +36,7 @@ export default async function Home() {
 
   return (
     <>
+      <Navbar />
       <main id="main-content" tabIndex={-1}>
         <HelmetExperience modelUrl={modelUrl} collection={collection}>
           <HeroSection />
@@ -67,6 +70,9 @@ export default async function Home() {
           <a href="#engineering">Technology</a>
           <a href="#collection">Collection</a>
           <a href="#reveal">About</a>
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms">Terms of Use</Link>
+          <Link href="/credits">Credits</Link>
         </nav>
         <p>VANTA is a concept project.</p>
         {modelUrl && (
