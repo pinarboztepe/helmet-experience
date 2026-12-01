@@ -17,6 +17,13 @@ const finishes = [
 ] as const;
 
 const sizes = ["XS", "S", "M", "L", "XL"] as const;
+const referenceCircumferences = {
+  XS: "53–54",
+  S: "55–56",
+  M: "57–58",
+  L: "59–60",
+  XL: "61–62",
+} satisfies Record<(typeof sizes)[number], string>;
 const initialAngle = -0.84;
 const preferenceKey = "vanta-product-preferences";
 const preferenceEvent = "vanta-product-preferences-change";
@@ -54,6 +61,8 @@ function savePreference(finish: string, size: string) {
 export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
   const groupId = useId();
   const preview = useRef<HTMLDivElement>(null);
+  const sizeGuide = useRef<HTMLDialogElement>(null);
+  const sizeGuideTrigger = useRef<HTMLButtonElement>(null);
   const controller = useRef<HelmetController["current"]>({
     pose: { ...assembledPose, rotationY: initialAngle, cameraZ: 4.35, modelX: 0, modelY: 0 },
     invalidate: null,
@@ -203,8 +212,20 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Size <span>{size}</span></legend>
+        <fieldset aria-labelledby={`${groupId}-size-label`}>
+          <legend className={styles.sizeLegend}>
+            <strong id={`${groupId}-size-label`}>Size</strong>
+            <button
+              ref={sizeGuideTrigger}
+              className={styles.sizeGuideTrigger}
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => sizeGuide.current?.showModal()}
+            >
+              Size guide
+            </button>
+            <span>{size}</span>
+          </legend>
           <div className={styles.choices}>
             {sizes.map((option) => (
               <label key={option} className={styles.sizeChoice}>
@@ -224,6 +245,46 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             ))}
           </div>
         </fieldset>
+        <dialog
+          ref={sizeGuide}
+          className={styles.sizeGuideDialog}
+          data-lenis-prevent
+          aria-labelledby={`${groupId}-size-guide-title`}
+          onClose={() => sizeGuideTrigger.current?.focus({ preventScroll: true })}
+        >
+          <h4 id={`${groupId}-size-guide-title`}>Size guide</h4>
+          <p>Wrap a soft measuring tape around your head just above your eyebrows and ears. Keep the tape level and comfortably snug, then note the circumference.</p>
+          <table className={styles.sizeGuideTable}>
+            <caption>Reference sizing</caption>
+            <thead>
+              <tr>
+                <th scope="col">Size</th>
+                <th scope="col">Head circumference (cm)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sizes.map((option) => (
+                <tr key={option}>
+                  <th scope="row">{option}</th>
+                  <td>{referenceCircumferences[option]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>These reference ranges are based on the AGV K1 S and Shoei sizing charts. VANTA / 01 is a concept helmet and has no validated fit ranges.</p>
+          <button
+            className={styles.sizeGuideClose}
+            type="button"
+            autoFocus
+            onClick={() => sizeGuide.current?.close()}
+            onKeyDown={(event) => {
+              // Close is the only tab stop in this dialog.
+              if (event.key === "Tab") event.preventDefault();
+            }}
+          >
+            Close
+          </button>
+        </dialog>
         <section className={styles.details} aria-labelledby={`${groupId}-details`}>
           <h4 id={`${groupId}-details`}>Product Details &amp; Specifications</h4>
           <p>VANTA / 01 is a full-face concept helmet with a sculpted outer shell.</p>

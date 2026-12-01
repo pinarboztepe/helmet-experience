@@ -190,6 +190,87 @@
   font-weight: 400;
 }
 
+.sizeLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.sizeLegend span {
+  margin-inline-start: auto;
+}
+
+.sizeGuideTrigger {
+  min-height: 1.5rem;
+  color: #57534e;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.sizeGuideDialog {
+  inset: 0;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a29e97;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: #eae9e5;
+  color: var(--product-ink);
+}
+
+.sizeGuideDialog::backdrop {
+  background: rgb(8 8 8 / 65%);
+}
+
+.sizeGuideDialog h4 {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.sizeGuideDialog p {
+  margin-top: 0.75rem;
+  color: #57534e;
+  font-size: 0.9375rem;
+}
+
+.sizeGuideTable {
+  width: 100%;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.sizeGuideTable caption {
+  padding-bottom: 0.35rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sizeGuideTable th,
+.sizeGuideTable td {
+  border-bottom: 1px solid #b7b4ae;
+  padding: 0.35rem 0.65rem;
+  vertical-align: top;
+}
+
+.sizeGuideTable thead th {
+  background: #d9d7d1;
+}
+
+.sizeGuideClose {
+  min-height: 2.75rem;
+  margin-top: 1.25rem;
+  border: 1px solid #a29e97;
+  padding-inline: 1rem;
+  cursor: pointer;
+}
+
 .details {
   max-width: 36ch;
   font-size: 0.875rem;
