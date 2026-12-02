@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { helmetAsset, helmetPartDefinitions } from "@/components/helmet/helmet-config";
 import { HelmetExperience } from "@/components/sections/HelmetExperience";
@@ -8,6 +9,36 @@ import { BackToTop } from "@/components/layout/BackToTop";
 import { Navbar } from "@/components/layout/Navbar";
 import styles from "@/components/sections/ProductExperience.module.css";
 import { ProductConfigurator } from "@/components/sections/ProductConfigurator";
+
+const title = "VANTA / 01 | Interactive 3D Concept Helmet";
+const description =
+  "Explore VANTA / 01, an interactive 3D concept motorcycle helmet. Scroll to reveal its components, then try different finishes in the configurator.";
+const shareImage = {
+  url: "/images/vanta-social.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Three-quarter view of the Obsidian Black VANTA / 01 helmet with its dark visor and red rim lighting.",
+};
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "VANTA",
+    title,
+    description,
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [shareImage],
+  },
+};
 
 const chapters = [
   { id: "reveal", name: "The Reveal", lines: ["Every Detail", "Matters."], support: "Nothing here is by accident." },

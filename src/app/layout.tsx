@@ -13,8 +13,7 @@ const spaceGrotesk = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "VANTA Helmets | Beyond Protection",
-  description: "Anatomy of a Helmet, a VANTA Helmets product experience.",
+  metadataBase: new URL("https://vanta.pinarboztepe.com"),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
