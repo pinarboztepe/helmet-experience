@@ -1,45 +1,50 @@
-# VANTA Helmets
+# VANTA / 01
 
-**Anatomy of a Helmet** is a planned cinematic, scroll-driven motorcycle helmet product experience. The helmet will rotate, separate to reveal its components and engineering, and reassemble as the visitor scrolls. The initial release establishes the site architecture and a static landing page.
+VANTA / 01 is an interactive 3D concept motorcycle helmet experience. Scroll to open the visor, explore the helmet’s construction, and watch the parts come back together.
 
-## Stack
+**[Open the live demo →](https://vanta.pinarboztepe.com/)**
 
-- Next.js App Router, React, TypeScript, Tailwind CSS, and ESLint
-- Three.js and its TypeScript definitions, React Three Fiber, and Drei for future 3D scenes
-- GSAP, its React integration, and Lenis for future motion and scroll coordination
+## The experience
+
+- **Scroll-driven chapters.** The Reveal, Anatomy, Engineering, and Reassembly move the helmet from an assembled pose into an exploded view. Callouts follow the separated parts as the scene moves.
+- **Collection configurator.** Inspect the helmet from different angles, switch between four finishes, and choose a size.
+- **Demo Shopping Bag.** Add a finish and size, adjust quantities, or remove a variant. The bag is saved in browser storage and restored after reload. There is no checkout.
+- **Poster-to-3D handoff.** A prerendered image of the helmet is visible while the interactive view starts. It fades when the first 3D frame is ready and stays available as the fallback when WebGL is unavailable or the scene fails to load. The Collection also has a static preview for each finish.
+
+## Engineering decisions
+
+**Defer the offscreen Collection poster.** The above-the-fold hero poster is preloaded. The Collection poster uses Next.js image lazy loading, which lets the browser defer its request until the image is near the viewport. The Collection’s 3D canvas also waits for its preview to enter the viewport.
+
+**Keep keyboard focus inside the Shopping Bag.** The bag opens as a native modal dialog. Tab and Shift+Tab wrap between the first and last enabled controls, so disabled quantity buttons stay out of the focus cycle. In an empty bag, focus stays on Close. Escape closes the dialog and returns focus to the View bag button.
 
 ## Local development
 
-Use Node.js 20.9 or later with npm.
+The package declares Node.js **20.9.0 or later**. Local release verification and GitHub Actions used **Node.js 22**.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open [http://localhost:3000](http://localhost:3000). To serve the production build locally, stop the dev server and run `npm run build` followed by `npm run start`.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Check TypeScript types |
-| `npm run build` | Compile the production site |
-| `npm run start` | Serve the production build |
+| `npm test` | Run Shopping Bag unit tests |
+| `npm run test:integration` | Test configurator and bag behavior in jsdom |
+| `npx playwright install chromium` | Install the browser for local end-to-end tests |
+| `npm run test:e2e` | Run Chromium Shopping Bag tests. Playwright starts the dev server or reuses one on port 3000. |
 
-## Project structure
+The [CI workflow](.github/workflows/ci.yml) runs on Ubuntu and installs Chromium and its system dependencies with `npx playwright install --with-deps chromium`. The [Playwright configuration](playwright.config.ts) uses reduced motion and disables WebGL for the bag tests.
 
-| Path | Purpose |
-| --- | --- |
-| `src/app` | App Router routes, root layout, metadata, and global styles |
-| `src/components/layout` | Shared site chrome |
-| `src/components/sections` | Page sections, starting with the landing hero |
-| `src/components/three` | React Three Fiber scenes and model components |
-| `src/components/animations` | Motion and scroll coordination |
-| `src/components/ui` | Reusable interface primitives |
-| `src/hooks` | Shared React hooks |
-| `src/lib` | Shared utilities and integrations |
-| `src/types` | Shared TypeScript types |
-| `src/data` | Product content and scene data |
-| `public/models`, `public/textures`, `public/images`, `public/fonts` | Static assets with verified usage rights |
+## Stack and deployment
 
-Keep browser-dependent scenes and animation code in focused client components as the experience grows. Keep environment files and secrets out of Git.
+Next.js App Router, React, and TypeScript power the site, with Tailwind CSS and CSS Modules for styling. Three.js, React Three Fiber, and Drei render the helmet. GSAP ScrollTrigger and Lenis coordinate the scroll-driven scene.
+
+A [multi-stage Docker build](Dockerfile) compiles the app and packages the production output, dependencies, and public assets. [Docker Compose](compose.yaml) runs the Next.js server as a non-root user behind Nginx, with Let’s Encrypt TLS for the public site.
+
+## Credits
+
+The source asset is [Motorcycle Helmet by vinish.dev](https://vinish.dev/free-3d-models/helmets), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The original GLB is preserved. VANTA adds its own interactive presentation, including material finishes, hidden decals, visor and exploded-part animation, and poster images rendered from the adapted scene. See the [live Credits page](https://vanta.pinarboztepe.com/credits) and [model notes](public/models/README.md).
