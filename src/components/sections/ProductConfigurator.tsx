@@ -201,7 +201,6 @@ export function ProductConfigurator({ modelUrl }: { modelUrl: string | null }) {
             fill
             sizes="(max-width: 48rem) 100vw, (max-width: 90rem) 58vw, 64rem"
             unoptimized
-            loading="eager"
           />
           <span className="sr-only" role="status">
             {ready ? "Interactive product preview ready." : active ? "Interactive product preview is loading; the static preview remains visible." : status === "failed" ? "Interactive product preview failed; the static preview remains visible." : "Static product preview displayed."}
