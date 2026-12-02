@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "out_dir=$(mktemp -d) && trap 'rm -rf \"$out_dir\"' EXIT && tsc --module node16 --target es2020 --strict --skipLibCheck --outDir \"$out_dir\" src/components/sections/shopping-bag.test.ts && node --test \"$out_dir/sections/shopping-bag.test.js\"",
+    "test:integration": "node scripts/test-integration.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",
@@ -21,13 +24,18 @@
     "three": "0.183.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.57.0",
     "@tailwindcss/postcss": "4.2.4",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "0.183.1",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "26.1.0",
     "tailwindcss": "4.2.4",
     "typescript": "^5"
   },
