@@ -1,0 +1,9 @@
+name: vanta
+
+services:
+  web:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${VANTA_BIND_ADDRESS:-127.0.0.1}:${VANTA_PORT:-20001}:3000"
