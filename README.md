@@ -9,7 +9,23 @@ VANTA / 01 is an interactive 3D concept motorcycle helmet experience. Scroll to 
 - **Scroll-driven chapters.** The Reveal, Anatomy, Engineering, and Reassembly move the helmet from an assembled pose into an exploded view. Callouts follow the separated parts as the scene moves.
 - **Collection configurator.** Inspect the helmet from different angles, switch between four finishes, and choose a size.
 - **Demo Shopping Bag.** Add a finish and size, adjust quantities, or remove a variant. The bag is saved in browser storage and restored after reload. There is no checkout.
-- **Poster-to-3D handoff.** A prerendered image of the helmet is visible while the interactive view starts. It fades when the first 3D frame is ready and stays available as the fallback when WebGL is unavailable or the scene fails to load. The Collection also has a static preview for each finish.
+
+## Architecture
+
+The home page renders `HelmetExperience` for the scroll-driven chapters and `ProductConfigurator` for the Collection and Shopping Bag.
+
+```mermaid
+flowchart LR
+    Scroll["Page scroll"] --> Timeline["ScrollTrigger timeline"]
+    Timeline --> Pose["Helmet pose"]
+    Pose --> Scene["HelmetScene"]
+
+    Variant["Finish + size"] -->|Add to bag| Bag["Shopping Bag"]
+    Bag -->|Save| Storage["localStorage"]
+    Storage -->|Restore on reload| Bag
+```
+
+A prerendered helmet image is visible while the interactive view starts. It fades when the first 3D frame is ready and stays visible as the fallback when WebGL is unavailable or the scene fails to load. The Collection also has a static preview for each finish.
 
 ## Engineering decisions
 
